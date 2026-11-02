@@ -209,6 +209,21 @@ const customersApi = {
     api.post(`/customers/${id}/payments`, data),
 };
 
+const crmApi = {
+  overview: () => api.get('/crm'),
+  getLeads: () => api.get('/crm/leads'),
+  getLead: (id:number) => api.get(`/crm/leads/${id}`),
+  createLead: (data:any) => api.post('/crm/leads',data),
+  updateLead: (id:number,data:any) => api.put(`/crm/leads/${id}`,data),
+  logLeadActivity: (id:number,data:any) => api.post(`/crm/leads/${id}/activities`,data),
+  registerLead: (id:number,data:any={}) => api.post(`/crm/leads/${id}/register`,data),
+  updateProfile: (id:number,data:any) => api.patch(`/crm/customers/${id}`,data),
+  addActivity: (data: {customerId:number;kind:string;title:string;notes?:string;nextFollowUp?:string}) => api.post('/crm/activities',data),
+  createPackage: (data: any) => api.post('/crm/packages',data),
+  updatePackage: (id:number,data:any) => api.put(`/crm/packages/${id}`,data),
+  assignPackage: (data:any) => api.post('/crm/assignments',data),
+};
+
 const accountsApi = {
   getAll: (params?: any) => api.get('/accounts', { params }),
   getOne: (id: string | number) => api.get(`/accounts/${id}`),
@@ -407,5 +422,5 @@ export interface DiscountPayload {
   active?: boolean;
 }
 
-export { stockTransfersApi,expensesApi,inventoryApi, ordersApi, suppliersApi, reportsApi, mpesaApi, salesApi, salesDocumentsApi, discountsApi, usersApi, shiftsApi, locationsApi, customersApi, subscriptionsApi, loyaltyApi, accountsApi, treasuryApi, settingsApi, journalEntryApi, referenceDataApi, fleetApi, marketplaceApi };
+export { stockTransfersApi,expensesApi,inventoryApi, ordersApi, suppliersApi, reportsApi, mpesaApi, salesApi, salesDocumentsApi, discountsApi, usersApi, shiftsApi, locationsApi, customersApi, crmApi, subscriptionsApi, loyaltyApi, accountsApi, treasuryApi, settingsApi, journalEntryApi, referenceDataApi, fleetApi, marketplaceApi };
 export default api;

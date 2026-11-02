@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, Package, ShoppingCart, BarChart3,
   Users, LogOut, Bell, Menu, X, ChevronDown,
+  ContactRound,
   CreditCard,Receipt,
   UsersRound as Users2,
   MapPin,
@@ -43,6 +44,7 @@ const NAV_ITEMS = [
   {href:'/superadmin',label:'Superadmin',icon:Settings,adminOnly:false},
   {label:'Administration',icon:Settings,adminOnly:true,subItems:[{href:'/users',label:'Members',icon:Users},{href:'/roles',label:'Roles',icon:Users},{href:'/business/settings',label:'Business settings',icon:Settings},{href:'/locations',label:'Locations',icon:MapPin},{href:'/customers',label:'Customers',icon:Users2},{href:'/suppliers',label:'Suppliers',icon:ShoppingCart},{href:'/loyalty',label:'Loyalty Overview',icon:Award},{href:'/loyalty/rewards',label:'Loyalty Rewards',icon:Gift},{href:'/loyalty/history',label:'Loyalty History',icon:Receipt},{href:'/network',label:'StockPro Network',icon:Users2},{href:'/network/invite',label:'Invite to Network',icon:Users2},{href:'/subscription',label:'Packages',icon:CreditCard},{href:'/subscription/status',label:'Subscription Status',icon:CreditCard},{href:'/subscription/overview',label:'Subscription Overview',icon:CreditCard},{href:'/subscription/manage',label:'Subscription Requests',icon:CreditCard,adminOnly:true}]},
   { href: '/',          label: 'Dashboard',  icon: LayoutDashboard, adminOnly: false },
+  { href: '/crm', label: 'CRM', icon: ContactRound, adminOnly: false },
   {href:'/pos',               label:'POS',   icon:CreditCard,                       adminOnly:false},
   {href:'/fleet',label:'Fleet Management',icon:Truck,adminOnly:false},
   {href:'/supermarket',label:'Supermarket',icon:ShoppingCart,adminOnly:false},

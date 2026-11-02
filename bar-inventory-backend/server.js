@@ -32,6 +32,7 @@ const etimsRoutes = require('./src/routes/etims');
 const businessSettingsRoutes = require('./src/routes/businessSettings');
 const subscriptionRoutes = require('./src/routes/subscriptions');
 const loyaltyRoutes = require('./src/routes/loyalty');
+const crmRoutes = require('./src/routes/crm');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -107,6 +108,7 @@ app.use('/api/etims', etimsRoutes);
 app.use('/api/business-settings', businessSettingsRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/loyalty', loyaltyRoutes);
+app.use('/api/crm', crmRoutes);
 app.use('/api/fleet', require('./src/routes/fleet'));
 app.use('/api/marketplace', require('./src/routes/marketplace'));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', timestamp: new Date() }));

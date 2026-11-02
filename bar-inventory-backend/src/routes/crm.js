@@ -1,0 +1,17 @@
+const router=require('express').Router();
+const {authenticate}=require('../middleware/auth');
+const ctrl=require('../controllers/crmController');
+router.use(authenticate);
+router.get('/',ctrl.overview);
+router.get('/leads',ctrl.getLeads);
+router.get('/leads/:id',ctrl.getLead);
+router.post('/leads',ctrl.saveLead);
+router.put('/leads/:id',ctrl.saveLead);
+router.post('/leads/:id/activities',ctrl.logLeadActivity);
+router.post('/leads/:id/register',ctrl.registerLead);
+router.patch('/customers/:id',ctrl.updateProfile);
+router.post('/activities',ctrl.addActivity);
+router.post('/packages',ctrl.savePackage);
+router.put('/packages/:id',ctrl.savePackage);
+router.post('/assignments',ctrl.assignPackage);
+module.exports=router;

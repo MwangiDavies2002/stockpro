@@ -32,7 +32,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
         <Suspense fallback={<p className="p-8">Loading workspace...</p>}><AccessBoundary>{children}</AccessBoundary></Suspense>
-        <footer className="site-footer"><span>StockPro</span><a href="/terms">Terms of use</a><a href="/privacy">Privacy</a></footer>
+        <footer className="site-footer"><span>StockPro</span><span>&copy; 2026 Private property of Davies Mwangi Karani. All rights reserved.</span><a href="/terms">Terms of use</a><a href="/privacy">Privacy</a></footer>
         <Toaster position="top-right" duration={2500} />
         </ThemeProvider>
       </body>

@@ -31,6 +31,7 @@ function buildAccess(user,business,role,locations,subscription,catalogPlan=null)
 }
 function moduleFor(path,body={}){
  const url=path.replace(/^\/api/,'').split('?')[0];
+ if(url==='/crm'||url.startsWith('/crm/'))return 'customers';
  if(/^\/(accounts|treasury|accounting-settings|journal-entries)(\/|$)/.test(url)||url==='/reports/ledger')return 'accounting';
  if(url.startsWith('/sales-documents')||url.startsWith('/sales'))return 'sales';
  if(url.startsWith('/inventory')||url.startsWith('/reference-data')||url.startsWith('/stock-transfers'))return 'inventory';
@@ -53,7 +54,7 @@ function assertAccess(access,path,method='get',body={}){
  const module=moduleFor(path,body);if(!module)return;
  if(!access.plan.modules.includes(module))fail(`${access.plan.name} does not include ${MODULES.find(m=>m.key===module).label}. Choose another package to use this feature.`);
  const p=access.permissions[module]||{};
- const action=path.startsWith('/stock-transfers')&&method.toLowerCase()!=='get'?'update':/\/convert$/.test(path)?'create':method.toLowerCase()==='get'?'view':method.toLowerCase()==='delete'?'delete':/\/(payments?|pay)(\/|$)/.test(path)?'payments':method.toLowerCase()==='post'&&!/\/\d+\//.test(path)?'create':'update';
+ const action=/^\/crm\/leads\/\d+\/(activities|register)$/.test(url)&&method.toLowerCase()==='post'?'create':path.startsWith('/stock-transfers')&&method.toLowerCase()!=='get'?'update':/\/convert$/.test(path)?'create':method.toLowerCase()==='get'?'view':method.toLowerCase()==='delete'?'delete':/\/(payments?|pay)(\/|$)/.test(path)?'payments':method.toLowerCase()==='post'&&!/\/\d+\//.test(path)?'create':'update';
  if((action==='view'?(!p.view||p.view==='none'):!p[action]))fail('Your role does not allow this action');
  if(['roles','users'].includes(module)&&!access.owner)fail('Only the business owner can manage members and roles');
  if(module==='accounting'&&!access.owner)fail('Accounting access is restricted to the business owner');

@@ -20,7 +20,8 @@
     "test:inventory": "node --test test/inventoryWorkflow.test.js",
     "migrate:inventory": "node migrate-inventory.js",
     "test:operations": "node --test test/operationsWorkflow.test.js",
-    "migrate:operations": "node migrate-operations.js"
+    "migrate:operations": "node migrate-operations.js",
+    "migrate:crm": "node migrate-crm.js"
   },
   "dependencies": {
     "axios": "^1.6.8",
