@@ -7,6 +7,7 @@ const MODULES = [
 ].map(([key,label])=>({key,label,own:['sales','purchases'].includes(key)}));
 const COMMON=['expenses','pos','inventory','sales','customers','reports','users','roles','locations','settings','payments','integrations','marketplace'];
 const PACKAGES={
+  kiosk:{id:'kiosk',name:'Kiosk',price:500,maxLocations:1,maxMembers:2,modules:['pos','inventory','sales','reports','locations','users','roles','payments','purchases']},
   basic:{id:'basic',name:'Basic POS',price:1000,maxLocations:2,maxMembers:5,modules:COMMON},
   growth:{id:'growth',name:'Growth',price:5000,maxLocations:5,maxMembers:null,modules:[...COMMON,'purchases','suppliers','discounts','loyalty','accounting']},
   erp:{id:'erp',name:'ERP',price:30000,maxLocations:null,maxMembers:null,modules:MODULES.map(m=>m.key)},
@@ -31,7 +32,9 @@ function buildAccess(user,business,role,locations,subscription,catalogPlan=null)
 }
 function moduleFor(path,body={}){
  const url=path.replace(/^\/api/,'').split('?')[0];
+ if(url==='/kiosk'||url.startsWith('/kiosk/'))return 'pos';
  if(url==='/crm'||url.startsWith('/crm/'))return 'customers';
+ if(url==='/api-center'||url.startsWith('/api-center/')||url==='/integrations'||url.startsWith('/integrations/'))return 'integrations';
  if(/^\/(accounts|treasury|accounting-settings|journal-entries)(\/|$)/.test(url)||url==='/reports/ledger')return 'accounting';
  if(url.startsWith('/sales-documents')||url.startsWith('/sales'))return 'sales';
  if(url.startsWith('/inventory')||url.startsWith('/reference-data')||url.startsWith('/stock-transfers'))return 'inventory';
@@ -54,7 +57,7 @@ function assertAccess(access,path,method='get',body={}){
  const module=moduleFor(path,body);if(!module)return;
  if(!access.plan.modules.includes(module))fail(`${access.plan.name} does not include ${MODULES.find(m=>m.key===module).label}. Choose another package to use this feature.`);
  const p=access.permissions[module]||{};
- const action=/^\/crm\/leads\/\d+\/(activities|register)$/.test(url)&&method.toLowerCase()==='post'?'create':path.startsWith('/stock-transfers')&&method.toLowerCase()!=='get'?'update':/\/convert$/.test(path)?'create':method.toLowerCase()==='get'?'view':method.toLowerCase()==='delete'?'delete':/\/(payments?|pay)(\/|$)/.test(path)?'payments':method.toLowerCase()==='post'&&!/\/\d+\//.test(path)?'create':'update';
+ const url=path.replace(/^\/api/,'').split('?')[0];const action=/^\/crm\/leads\/\d+\/(activities|register)$/.test(url)&&method.toLowerCase()==='post'?'create':path.startsWith('/stock-transfers')&&method.toLowerCase()!=='get'?'update':/\/convert$/.test(path)?'create':method.toLowerCase()==='get'?'view':method.toLowerCase()==='delete'?'delete':/\/(payments?|pay)(\/|$)/.test(path)?'payments':method.toLowerCase()==='post'&&!/\/\d+\//.test(path)?'create':'update';
  if((action==='view'?(!p.view||p.view==='none'):!p[action]))fail('Your role does not allow this action');
  if(['roles','users'].includes(module)&&!access.owner)fail('Only the business owner can manage members and roles');
  if(module==='accounting'&&!access.owner)fail('Accounting access is restricted to the business owner');

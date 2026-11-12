@@ -35,7 +35,7 @@ const api = axios.create({
  */
 api.interceptors.request.use((config) => {
   const token = Cookies.get('token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (token && !config.url?.startsWith('/crm/public/')) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
@@ -82,6 +82,7 @@ export const authApi = {
  */
 const inventoryApi = {
   adjustments:()=>api.get('/inventory/adjustments'),
+  getMovements:()=>api.get('/inventory/movements'),
   getAll: (params?: { category?: string; search?: string; locationId?: number }) =>
     api.get('/inventory', { params }),
   getOne: (id: number) => api.get(`/inventory/${id}`),
@@ -210,6 +211,12 @@ const customersApi = {
 };
 
 const crmApi = {
+  submitWebsiteInquiry: (data:{businessId:number;name:string;company?:string;phone?:string;email?:string;city?:string;message?:string;website?:string}) => api.post('/crm/public/inquiries',data,{headers:{Authorization:''}}),
+  getAssignmentSettings: () => api.get('/crm/assignment-settings'),
+  saveAssignmentSettings: (data:any) => api.put('/crm/assignment-settings',data),
+  getMessageTemplates: () => api.get('/crm/message-templates'),
+  saveMessageTemplate: (data:any) => api.post('/crm/message-templates',data),
+  updateMessageTemplate: (id:number,data:any) => api.put(`/crm/message-templates/${id}`,data),
   overview: () => api.get('/crm'),
   getLeads: () => api.get('/crm/leads'),
   getLead: (id:number) => api.get(`/crm/leads/${id}`),
@@ -268,6 +275,14 @@ const subscriptionsApi = {
 const loyaltyApi = { getCustomers: () => api.get('/loyalty/customers'), getRedemptions: () => api.get('/loyalty/redemptions'), redeem: (data: { customerId: number; reward: string; points: number }) => api.post('/loyalty/redeem', data) };
 const fleetApi={dashboard:()=>api.get('/fleet/dashboard'),list:(resource:string)=>api.get(`/fleet/${resource}`),create:(resource:string,data:any)=>api.post(`/fleet/${resource}`,data),update:(resource:string,id:number,data:any)=>api.put(`/fleet/${resource}/${id}`,data),remove:(resource:string,id:number)=>api.delete(`/fleet/${resource}/${id}`)};
 const marketplaceApi={search:(q='')=>api.get('/marketplace/products',{params:q?{q}:undefined}),getProduct:(id:string|number)=>api.get(`/marketplace/products/${id}`),manage:()=>api.get('/marketplace/manage'),save:(id:number,data:{description:string;whatsappPhone:string;published:boolean})=>api.put(`/marketplace/manage/${id}`,data)};
+export const integrationsApi={
+  getMetaConfig:()=>api.get('/integrations/meta/config'),
+  saveMetaConfig:(data:{appId:string;pageId:string;graphApiVersion:string;appSecret?:string;pageAccessToken?:string;verifyToken?:string;enabled:boolean})=>api.put('/integrations/meta/config',data),
+  generateMetaVerifyToken:()=>api.post('/integrations/meta/verify-token'),
+  testMetaConfig:()=>api.post('/integrations/meta/test'),
+  subscribeMetaPage:()=>api.post('/integrations/meta/subscribe'),
+  getMetaEvents:()=>api.get('/integrations/meta/events'),
+};
 
 export const etimsApi = {
   initialize:()=>api.post('/etims/initialize'),

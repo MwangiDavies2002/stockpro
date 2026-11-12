@@ -1,9 +1,18 @@
 const router=require('express').Router();
+const rateLimit=require('express-rate-limit');
 const {authenticate}=require('../middleware/auth');
 const ctrl=require('../controllers/crmController');
+const publicLeadCtrl=require('../controllers/publicLeadController');
+const publicInquiryLimiter=rateLimit({windowMs:15*60*1000,max:10,standardHeaders:true,legacyHeaders:false,message:{message:'Too many inquiries were submitted. Please try again later.'}});
+router.post('/public/inquiries',publicInquiryLimiter,publicLeadCtrl.submit);
 router.use(authenticate);
 router.get('/',ctrl.overview);
 router.get('/leads',ctrl.getLeads);
+router.get('/assignment-settings',ctrl.getAssignmentSettings);
+router.put('/assignment-settings',ctrl.saveAssignmentSettings);
+router.get('/message-templates',ctrl.getMessageTemplates);
+router.post('/message-templates',ctrl.saveMessageTemplate);
+router.put('/message-templates/:id',ctrl.saveMessageTemplate);
 router.get('/leads/:id',ctrl.getLead);
 router.post('/leads',ctrl.saveLead);
 router.put('/leads/:id',ctrl.saveLead);

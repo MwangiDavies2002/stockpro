@@ -5,7 +5,7 @@ async function migrate() {
   await query(`CREATE TABLE IF NOT EXISTS crm_leads (
     id INT AUTO_INCREMENT PRIMARY KEY, business_id INT NOT NULL, name VARCHAR(150) NOT NULL,
     company VARCHAR(150) NULL, phone VARCHAR(30) NULL, email VARCHAR(150) NULL, reference VARCHAR(40) NULL,
-    stage VARCHAR(24) NOT NULL DEFAULT 'inquiry', source VARCHAR(120) NULL,
+    stage VARCHAR(24) NOT NULL DEFAULT 'new_lead', source VARCHAR(120) NULL,
     qualification_score TINYINT UNSIGNED NOT NULL DEFAULT 0, expected_revenue DECIMAL(15,2) NOT NULL DEFAULT 0,
     win_chance TINYINT UNSIGNED NOT NULL DEFAULT 10, quotation VARCHAR(150) NULL, paid_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
     priority VARCHAR(12) NOT NULL DEFAULT 'normal', salesperson VARCHAR(120) NULL, next_follow_up DATETIME NULL,
@@ -49,6 +49,9 @@ async function migrate() {
     end_date DATE NULL, notes TEXT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_crm_assignment_business (business_id, customer_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await query("ALTER TABLE crm_leads ALTER COLUMN stage SET DEFAULT 'new_lead'");
+  await query("UPDATE crm_leads SET stage=CASE stage WHEN 'inquiry' THEN 'new_lead' WHEN 'opportunity' THEN 'negotiation' WHEN 'registered' THEN 'won' WHEN 'awaiting_payment' THEN 'negotiation' WHEN 'converted' THEN 'won' ELSE stage END,updated_at=updated_at WHERE stage IN ('inquiry','opportunity','registered','awaiting_payment','converted')");
+  await query("UPDATE crm_lead_activities SET stage_after=CASE stage_after WHEN 'inquiry' THEN 'new_lead' WHEN 'opportunity' THEN 'negotiation' WHEN 'registered' THEN 'won' WHEN 'awaiting_payment' THEN 'negotiation' WHEN 'converted' THEN 'won' ELSE stage_after END WHERE stage_after IN ('inquiry','opportunity','registered','awaiting_payment','converted')");
   console.log('CRM tables are ready.');
 }
 migrate().catch(error => { console.error(error); process.exitCode = 1; });

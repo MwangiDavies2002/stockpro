@@ -1,0 +1,209 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Cookies from 'js-cookie';
+import { Check, Copy, ExternalLink, RefreshCw, Save, ShieldCheck } from 'lucide-react';
+import { toast } from 'sonner';
+import Navbar from '../components/Navbar';
+import { authApi, integrationsApi } from '../lib/api';
+
+type MetaConfig = {
+  appId: string;
+  pageId: string;
+  graphApiVersion: string;
+  enabled: boolean;
+  appSecretConfigured: boolean;
+  pageAccessTokenConfigured: boolean;
+  verifyTokenConfigured: boolean;
+  webhookUrl: string;
+  updatedAt: string | null;
+};
+
+type MetaEvent = { id: number; event_id: string; status: string; attempts: number; last_error: string | null; lead_id: number | null; received_at: string; processed_at: string | null };
+
+const field = 'mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100';
+
+export default function ApiCenterPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [subscribing, setSubscribing] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
+  const [config, setConfig] = useState<MetaConfig | null>(null);
+  const [events, setEvents] = useState<MetaEvent[]>([]);
+  const [draft, setDraft] = useState({ appId: '', pageId: '', graphApiVersion: 'v23.0', appSecret: '', pageAccessToken: '', verifyToken: '', enabled: false });
+
+  useEffect(() => {
+    if (!Cookies.get('token')) {
+      router.push('/login');
+      return;
+    }
+    authApi.me().then(async response => {
+      const currentUser = response.data;
+      if (!currentUser.is_owner && currentUser.role !== 'admin') {
+        toast.error('Only the business owner or an administrator can manage integrations');
+        router.push('/');
+        return;
+      }
+      setAuthorized(true);
+      try {
+        const result = await integrationsApi.getMetaConfig();
+        const next = result.data as MetaConfig;
+        setConfig(next);
+        setDraft({
+          appId: next.appId,
+          pageId: next.pageId,
+          graphApiVersion: next.graphApiVersion,
+          appSecret: '',
+          pageAccessToken: '',
+          verifyToken: '',
+          enabled: next.enabled,
+        });
+        const eventResult = await integrationsApi.getMetaEvents();
+        setEvents(eventResult.data);
+      } catch (error: any) {
+        toast.error(error?.response?.data?.message || 'Could not load API Center settings');
+      } finally {
+        setLoading(false);
+      }
+    }).catch(() => {
+      Cookies.remove('token');
+      router.push('/login');
+    });
+  }, [router]);
+
+  function patch<K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) {
+    setDraft(current => ({ ...current, [key]: value }));
+  }
+
+  async function save() {
+    setSaving(true);
+    try {
+      const response = await integrationsApi.saveMetaConfig(draft);
+      setConfig(response.data.config);
+      setDraft(current => ({ ...current, appSecret: '', pageAccessToken: '', verifyToken: '' }));
+      toast.success(response.data.message);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Could not save Meta settings');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function generateVerifyToken() {
+    try {
+      const response = await integrationsApi.generateMetaVerifyToken();
+      patch('verifyToken', response.data.verifyToken);
+      toast.success('New verification token generated. Save it to activate it.');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Could not generate a verification token');
+    }
+  }
+
+  async function testConnection() {
+    setTesting(true);
+    try {
+      const response = await integrationsApi.testMetaConfig();
+      toast.success(`Connected to Meta Page: ${response.data.page.name || response.data.page.id}`);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Meta connection test failed');
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  async function subscribePage() {
+    setSubscribing(true);
+    try {
+      const response = await integrationsApi.subscribeMetaPage();
+      toast.success(response.data.message);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Could not subscribe the Facebook Page to lead events');
+    } finally {
+      setSubscribing(false);
+    }
+  }
+
+  async function refreshEvents() {
+    try {
+      const response = await integrationsApi.getMetaEvents();
+      setEvents(response.data);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Could not refresh Meta events');
+    }
+  }
+
+  async function copy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error(`Could not copy ${label.toLowerCase()}`);
+    }
+  }
+
+  if (loading || !authorized) return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading API Center...</div>;
+
+  return <div className="min-h-screen bg-slate-50 md:pl-60">
+    <Navbar />
+    <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+      <header className="border-b-[3px] border-emerald-800 pb-4">
+        <h1 className="text-2xl font-semibold text-slate-950">API Center</h1>
+        <p className="mt-1 text-sm text-slate-600">Connect external services and configure secure lead delivery into your CRM.</p>
+      </header>
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Meta Lead Ads</h2>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">Facebook and Instagram Instant Forms both send Page leadgen events. Configure your Meta app and Page once; accepted leads are deduplicated and routed through CRM assignment.</p>
+          </div>
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${config?.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>{config?.enabled ? 'Enabled' : 'Disabled'}</span>
+        </div>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium">Meta App ID<input className={field} inputMode="numeric" value={draft.appId} onChange={event => patch('appId', event.target.value)} autoComplete="off"/></label>
+          <label className="text-sm font-medium">Facebook Page ID<input className={field} inputMode="numeric" value={draft.pageId} onChange={event => patch('pageId', event.target.value)} autoComplete="off"/></label>
+          <label className="text-sm font-medium">Graph API version<input className={field} value={draft.graphApiVersion} onChange={event => patch('graphApiVersion', event.target.value)} placeholder="v23.0"/></label>
+          <label className="flex items-center gap-3 self-end rounded-md border border-slate-200 p-3 text-sm font-medium"><input type="checkbox" checked={draft.enabled} onChange={event => patch('enabled', event.target.checked)}/> Enable incoming Meta leads</label>
+          <label className="text-sm font-medium sm:col-span-2">Meta App Secret
+            <input className={field} type="password" value={draft.appSecret} onChange={event => patch('appSecret', event.target.value)} autoComplete="new-password" placeholder={config?.appSecretConfigured ? 'Saved securely — leave blank to keep current value' : 'Paste the App Secret'}/>
+            <span className="mt-1 block text-xs font-normal text-slate-500">{config?.appSecretConfigured ? 'A secret is saved; it is never returned to this page.' : 'Used to verify Meta webhook signatures.'}</span>
+          </label>
+          <label className="text-sm font-medium sm:col-span-2">Page Access Token
+            <input className={field} type="password" value={draft.pageAccessToken} onChange={event => patch('pageAccessToken', event.target.value)} autoComplete="new-password" placeholder={config?.pageAccessTokenConfigured ? 'Saved securely — leave blank to keep current value' : 'Paste a Page token with leads_retrieval permission'}/>
+            <span className="mt-1 block text-xs font-normal text-slate-500">{config?.pageAccessTokenConfigured ? 'A token is saved; it is never returned to this page.' : 'Use a properly provisioned token and monitor its expiration.'}</span>
+          </label>
+          <label className="text-sm font-medium sm:col-span-2">Webhook Verify Token
+            <div className="flex gap-2"><input className={field} type="text" value={draft.verifyToken} onChange={event => patch('verifyToken', event.target.value)} autoComplete="new-password" placeholder={config?.verifyTokenConfigured ? 'Saved securely — leave blank to keep current value' : 'Generate or enter a random verification token'}/><button type="button" onClick={()=>void generateVerifyToken()} className="mt-1 shrink-0 rounded-md border border-slate-300 px-3 text-sm font-medium hover:bg-slate-50">Generate</button><button type="button" disabled={!draft.verifyToken} onClick={()=>void copy(draft.verifyToken,'Verify token')} className="mt-1 shrink-0 rounded-md border border-slate-300 px-3 text-sm font-medium hover:bg-slate-50 disabled:opacity-50">Copy</button></div>
+            <span className="mt-1 block text-xs font-normal text-slate-500">Enter the same value in Meta Developer Dashboard when verifying the callback URL.</span>
+          </label>
+        </div>
+
+        <div className="mt-5 rounded-lg border border-blue-200 bg-blue-50 p-4">
+          <h3 className="font-semibold text-blue-950">Webhook setup</h3>
+          <p className="mt-1 text-sm text-blue-900">Add this callback URL in your Meta app’s Webhooks product, subscribe to the Page object and the <code>leadgen</code> field, then verify the callback with the saved token.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <code className="min-w-0 flex-1 break-all rounded bg-white px-3 py-2 text-xs text-slate-800">{config?.webhookUrl || 'Save settings to get the callback URL'}</code>
+            <button type="button" disabled={!config?.webhookUrl} onClick={()=>void copy(config?.webhookUrl||'','Webhook URL')} className="inline-flex items-center gap-2 rounded-md border border-blue-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-50"><Copy size={14}/>Copy URL</button>
+            <a href="https://developers.facebook.com/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-blue-800 hover:underline">Meta Developers<ExternalLink size={13}/></a>
+          </div>
+          <p className="mt-2 text-xs text-blue-900">Your API server must be publicly reachable over HTTPS. Configure <code>PUBLIC_API_URL</code> to the public API origin if it differs from the request host.</p>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <button type="button" disabled={saving} onClick={()=>void save()} className="inline-flex items-center gap-2 rounded-md bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Save size={15}/>{saving?'Saving...':'Save settings'}</button>
+          <button type="button" disabled={testing||!config?.pageAccessTokenConfigured} onClick={()=>void testConnection()} className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50"><RefreshCw size={15} className={testing?'animate-spin':''}/>{testing?'Testing...':'Test Page connection'}</button>
+          <button type="button" disabled={subscribing||!config?.pageAccessTokenConfigured} onClick={()=>void subscribePage()} className="rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">{subscribing?'Subscribing...':'Subscribe Page to leadgen'}</button>
+          {config?.updatedAt&&<span className="inline-flex items-center gap-1 text-xs text-slate-500"><Check size={13}/>Saved {new Date(config.updatedAt).toLocaleString()}</span>}
+        </div>
+        <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-slate-500"><ShieldCheck size={15} className="mt-0.5 shrink-0"/>Meta secrets are encrypted before database storage and never returned by the configuration API. Webhook events are persisted for retry, and duplicate Meta lead IDs are ignored.</p>
+      </section>
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Recent Meta events</h2><p className="mt-1 text-sm text-slate-500">Webhook deliveries and lead processing attempts. Payloads and personal data are not displayed here.</p></div><button type="button" onClick={()=>void refreshEvents()} className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">Refresh</button></div>
+        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-2">Received</th><th className="px-3 py-2">Meta lead ID</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Attempts</th><th className="px-3 py-2">CRM lead</th><th className="px-3 py-2">Last error</th></tr></thead><tbody className="divide-y">{events.map(event=><tr key={event.id}><td className="py-3 whitespace-nowrap">{new Date(event.received_at).toLocaleString()}</td><td className="px-3 py-3">{event.event_id}</td><td className="px-3 py-3"><span className={`rounded-full px-2 py-1 text-xs font-medium ${event.status==='processed'?'bg-emerald-100 text-emerald-800':event.status==='failed'?'bg-rose-100 text-rose-800':'bg-amber-100 text-amber-800'}`}>{event.status}</span></td><td className="px-3 py-3">{event.attempts}</td><td className="px-3 py-3">{event.lead_id||'—'}</td><td className="max-w-sm px-3 py-3 text-xs text-rose-700">{event.last_error||'—'}</td></tr>)}{!events.length&&<tr><td colSpan={6} className="py-8 text-center text-sm text-slate-400">No Meta events received yet.</td></tr>}</tbody></table></div>
+      </section>
+    </main>
+  </div>;
+}

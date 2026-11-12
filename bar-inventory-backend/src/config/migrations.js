@@ -141,6 +141,22 @@ async function migrate(connection) {
     await q("UPDATE crm_leads SET interested_plans_json=JSON_ARRAY() WHERE interested_plans_json IS NULL");
     await q("UPDATE crm_leads SET modules_of_interest_json=JSON_ARRAY() WHERE modules_of_interest_json IS NULL");
   });
+  await step('030-crm-auto-assignment',async()=>{
+    await q("CREATE TABLE IF NOT EXISTS crm_assignment_settings (business_id INT PRIMARY KEY,enabled TINYINT(1) NOT NULL DEFAULT FALSE,fallback_salespeople_json JSON NOT NULL,rules_json JSON NOT NULL,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  });
+  await step('031-crm-message-templates',async()=>{
+    await q("CREATE TABLE IF NOT EXISTS crm_message_templates (id INT AUTO_INCREMENT PRIMARY KEY,business_id INT NOT NULL,channel VARCHAR(20) NOT NULL,name VARCHAR(120) NOT NULL,subject VARCHAR(255) NULL,body TEXT NOT NULL,active TINYINT(1) NOT NULL DEFAULT TRUE,created_by INT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,KEY idx_crm_message_templates_business(business_id,active,channel)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  });
+  await step('032-crm-lead-process-stages',async()=>{
+    await q("ALTER TABLE crm_leads ALTER COLUMN stage SET DEFAULT 'new_lead'");
+    await q("UPDATE crm_leads SET stage=CASE stage WHEN 'inquiry' THEN 'new_lead' WHEN 'opportunity' THEN 'negotiation' WHEN 'registered' THEN 'won' WHEN 'awaiting_payment' THEN 'negotiation' WHEN 'converted' THEN 'won' ELSE stage END,updated_at=updated_at WHERE stage IN ('inquiry','opportunity','registered','awaiting_payment','converted')");
+    await q("UPDATE crm_lead_activities SET stage_after=CASE stage_after WHEN 'inquiry' THEN 'new_lead' WHEN 'opportunity' THEN 'negotiation' WHEN 'registered' THEN 'won' WHEN 'awaiting_payment' THEN 'negotiation' WHEN 'converted' THEN 'won' ELSE stage_after END WHERE stage_after IN ('inquiry','opportunity','registered','awaiting_payment','converted')");
+  });
+  await step('033-meta-lead-integrations',async()=>{
+    await q("CREATE TABLE IF NOT EXISTS meta_integration_configs (business_id INT PRIMARY KEY,app_id VARCHAR(80) NOT NULL,page_id VARCHAR(80) NOT NULL,graph_api_version VARCHAR(12) NOT NULL DEFAULT 'v23.0',app_secret_encrypted TEXT NULL,page_access_token_encrypted TEXT NULL,verify_token_encrypted TEXT NULL,enabled TINYINT(1) NOT NULL DEFAULT 0,updated_by INT NULL,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    await q("CREATE TABLE IF NOT EXISTS crm_integration_events (id BIGINT AUTO_INCREMENT PRIMARY KEY,business_id INT NOT NULL,provider VARCHAR(30) NOT NULL,event_id VARCHAR(100) NOT NULL,payload_json JSON NOT NULL,status VARCHAR(20) NOT NULL DEFAULT 'pending',attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,last_error VARCHAR(1000) NULL,lead_id INT NULL,received_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,processed_at TIMESTAMP NULL,processing_at TIMESTAMP NULL,next_attempt_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_crm_integration_event(business_id,provider,event_id),KEY idx_crm_integration_queue(provider,status,next_attempt_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    await q("CREATE TABLE IF NOT EXISTS crm_lead_attributions (id BIGINT AUTO_INCREMENT PRIMARY KEY,business_id INT NOT NULL,lead_id INT NOT NULL,provider VARCHAR(30) NOT NULL,external_lead_id VARCHAR(100) NOT NULL,form_id VARCHAR(100) NULL,ad_id VARCHAR(100) NULL,campaign_id VARCHAR(100) NULL,source_created_at VARCHAR(40) NULL,metadata_json JSON NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_crm_lead_attribution(business_id,provider,external_lead_id),KEY idx_crm_attribution_lead(business_id,lead_id,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  });
 
 }
 module.exports = { migrate };

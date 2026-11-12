@@ -1,0 +1,148 @@
+const crypto = require('node:crypto');
+const { query } = require('../config/db');
+const { getBusinessId } = require('../utils/tenant');
+const { encrypt, decrypt } = require('../utils/secrets');
+
+function assertAdmin(req) {
+  if (!req.user?.is_owner && req.user?.role !== 'admin') {
+    throw Object.assign(new Error('Only the business owner or an administrator can manage integrations'), { status: 403 });
+  }
+}
+
+function publicConfig(req, config) {
+  const baseUrl = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  const businessId = getBusinessId(req);
+  return {
+    appId: config?.app_id || '',
+    pageId: config?.page_id || '',
+    graphApiVersion: config?.graph_api_version || 'v23.0',
+    enabled: Boolean(config?.enabled),
+    appSecretConfigured: Boolean(config?.app_secret_encrypted),
+    pageAccessTokenConfigured: Boolean(config?.page_access_token_encrypted),
+    verifyTokenConfigured: Boolean(config?.verify_token_encrypted),
+    webhookUrl: `${baseUrl}/api/integrations/meta/webhook/${businessId}`,
+    updatedAt: config?.updated_at || null,
+  };
+}
+
+exports.getMetaConfig = async (req, res, next) => {
+  try {
+    assertAdmin(req);
+    const businessId = getBusinessId(req);
+    const { rows } = await query('SELECT * FROM meta_integration_configs WHERE business_id=?', [businessId]);
+    res.json(publicConfig(req, rows[0]));
+  } catch (error) { next(error); }
+};
+
+exports.saveMetaConfig = async (req, res, next) => {
+  try {
+    assertAdmin(req);
+    const body = req.body || {};
+    const appId = String(body.appId || '').trim();
+    const pageId = String(body.pageId || '').trim();
+    const graphApiVersion = String(body.graphApiVersion || 'v23.0').trim();
+    const enabled = body.enabled === true;
+    const appSecret = typeof body.appSecret === 'string' ? body.appSecret.trim() : '';
+    const pageAccessToken = typeof body.pageAccessToken === 'string' ? body.pageAccessToken.trim() : '';
+    const verifyToken = typeof body.verifyToken === 'string' ? body.verifyToken.trim() : '';
+    if (!/^\d{1,40}$/.test(appId) || !/^\d{1,40}$/.test(pageId)) {
+      return res.status(400).json({ message: 'Enter valid Meta App ID and Facebook Page ID values' });
+    }
+    if (!/^v\d{1,3}\.\d{1,2}$/.test(graphApiVersion)) {
+      return res.status(400).json({ message: 'Enter a Graph API version such as v23.0' });
+    }
+    if (appSecret.length > 500 || pageAccessToken.length > 4000 || verifyToken.length > 200) {
+      return res.status(400).json({ message: 'One or more Meta credentials are too long' });
+    }
+    const businessId = getBusinessId(req);
+    const { rows: previousRows } = await query('SELECT * FROM meta_integration_configs WHERE business_id=?', [businessId]);
+    const previous = previousRows[0];
+    if (enabled && (!(appSecret || previous?.app_secret_encrypted) ||
+        !(pageAccessToken || previous?.page_access_token_encrypted) ||
+        !(verifyToken || previous?.verify_token_encrypted))) {
+      return res.status(400).json({ message: 'Save the App Secret, Page Access Token, and Webhook Verify Token before enabling Meta leads' });
+    }
+    await query(
+      `INSERT INTO meta_integration_configs
+       (business_id,app_id,page_id,graph_api_version,app_secret_encrypted,page_access_token_encrypted,verify_token_encrypted,enabled,updated_by)
+       VALUES (?,?,?,?,?,?,?,?,?)
+       ON DUPLICATE KEY UPDATE app_id=VALUES(app_id),page_id=VALUES(page_id),graph_api_version=VALUES(graph_api_version),
+       app_secret_encrypted=COALESCE(VALUES(app_secret_encrypted),app_secret_encrypted),
+       page_access_token_encrypted=COALESCE(VALUES(page_access_token_encrypted),page_access_token_encrypted),
+       verify_token_encrypted=COALESCE(VALUES(verify_token_encrypted),verify_token_encrypted),
+       enabled=VALUES(enabled),updated_by=VALUES(updated_by),updated_at=CURRENT_TIMESTAMP`,
+      [businessId, appId, pageId, graphApiVersion, encrypt(appSecret), encrypt(pageAccessToken), encrypt(verifyToken), enabled ? 1 : 0, req.user.id]
+    );
+    const { rows } = await query('SELECT * FROM meta_integration_configs WHERE business_id=?', [businessId]);
+    res.json({ message: 'Meta integration settings saved', config: publicConfig(req, rows[0]) });
+  } catch (error) { next(error); }
+};
+
+exports.generateVerifyToken = async (req, res, next) => {
+  try {
+    assertAdmin(req);
+    const token = crypto.randomBytes(32).toString('hex');
+    res.json({ verifyToken: token });
+  } catch (error) { next(error); }
+};
+
+exports.testMetaConfig = async (req, res, next) => {
+  try {
+    assertAdmin(req);
+    const businessId = getBusinessId(req);
+    const { rows } = await query('SELECT page_id,graph_api_version,page_access_token_encrypted FROM meta_integration_configs WHERE business_id=?', [businessId]);
+    const config = rows[0];
+    if (!config?.page_id || !config.page_access_token_encrypted) {
+      return res.status(400).json({ message: 'Save a Facebook Page ID and Page Access Token first' });
+    }
+    const url = new URL(`https://graph.facebook.com/${config.graph_api_version}/${encodeURIComponent(config.page_id)}`);
+    url.searchParams.set('fields', 'id,name');
+    url.searchParams.set('access_token', decrypt(config.page_access_token_encrypted));
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const result = await response.json();
+    if (!response.ok) {
+      return res.status(400).json({ message: result?.error?.message || 'Meta rejected the Page credentials' });
+    }
+    res.json({ message: 'Meta connection successful', page: { id: result.id, name: result.name } });
+  } catch (error) { next(error); }
+};
+
+exports.subscribeMetaPage = async (req, res, next) => {
+  try {
+    assertAdmin(req);
+    const businessId = getBusinessId(req);
+    const { rows } = await query('SELECT page_id,graph_api_version,page_access_token_encrypted FROM meta_integration_configs WHERE business_id=?', [businessId]);
+    const config = rows[0];
+    if (!config?.page_id || !config.page_access_token_encrypted) {
+      return res.status(400).json({ message: 'Save a Facebook Page ID and Page Access Token first' });
+    }
+    const url = new URL(`https://graph.facebook.com/${config.graph_api_version}/${encodeURIComponent(config.page_id)}/subscribed_apps`);
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${decrypt(config.page_access_token_encrypted)}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({ subscribed_fields: 'leadgen' }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const result = await response.json();
+    if (!response.ok || result.success !== true) {
+      return res.status(400).json({ message: result?.error?.message || 'Meta could not subscribe this Page to leadgen events' });
+    }
+    res.json({ message: 'Facebook Page subscribed to leadgen events' });
+  } catch (error) { next(error); }
+};
+
+exports.getMetaEvents = async (req, res, next) => {
+  try {
+    assertAdmin(req);
+    const { rows } = await query(
+      `SELECT id,event_id,status,attempts,last_error,lead_id,received_at,processed_at
+       FROM crm_integration_events WHERE business_id=? AND provider='meta'
+       ORDER BY id DESC LIMIT 20`,
+      [getBusinessId(req)]
+    );
+    res.json(rows);
+  } catch (error) { next(error); }
+};

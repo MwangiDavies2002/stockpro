@@ -67,6 +67,8 @@ const corsOptions = {
 };
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
+app.use('/api/integrations/meta/webhook', express.raw({ type: 'application/json', limit: '1mb' }), require('./src/routes/metaWebhook'));
+app.use('/api/integrations/meta/worker', require('./src/routes/metaWorker'));
 app.use('/api/inventory', express.json({limit:'4mb'}));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
@@ -109,6 +111,7 @@ app.use('/api/business-settings', businessSettingsRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/loyalty', loyaltyRoutes);
 app.use('/api/crm', crmRoutes);
+app.use('/api/integrations', require('./src/routes/integrations'));
 app.use('/api/fleet', require('./src/routes/fleet'));
 app.use('/api/marketplace', require('./src/routes/marketplace'));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', timestamp: new Date() }));
@@ -139,6 +142,7 @@ async function startServer(startPort, attempts = 5) {
   const shiftCloseTimer=setInterval(()=>autoCloseShifts().catch(error=>console.error('Automatic shift closure failed:',error.message)),60_000);
   shiftCloseTimer.unref();
   autoCloseShifts().catch(error=>console.error('Automatic shift closure failed:',error.message));
+  require('./src/services/metaLeadIntegration').startMetaLeadWorker();
 
   let port = startPort;
   for (let i = 0; i < attempts; i++) {

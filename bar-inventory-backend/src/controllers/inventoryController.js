@@ -65,6 +65,24 @@ async function getHistory(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function getMovements(req, res, next) {
+  try {
+    const { rows } = await query(
+      `SELECT l.id,l.item_id,i.name AS item_name,i.unit,l.change_type,
+              (l.after_stock-l.before_stock) AS qty_change,l.after_stock,l.created_at,
+              u.name AS user_name,l.note
+         FROM inventory_stock_log l
+         JOIN inventory_items i ON i.id=l.item_id AND i.business_id=?
+         LEFT JOIN users u ON u.id=l.user_id AND u.business_id=i.business_id
+        WHERE i.business_id=?
+        ORDER BY l.id DESC
+        LIMIT 20`,
+      [getBusinessId(req), getBusinessId(req)]
+    );
+    res.json(rows);
+  } catch (err) { next(err); }
+}
+
 /* POST /api/inventory */
 /**
  * Create a new inventory item. Required: `name`. Category is optional.
@@ -142,5 +160,4 @@ async function sell(req,res,next){try{require('../utils/accessPolicy').assertAcc
  */
 const { bulkImport } = require('./inventoryImportController');
 
-module.exports = { getAll, getLowStock, getOne, getHistory, create, update, remove, restock, adjustStock, sell, bulkImport };
-
+module.exports = { getAll, getLowStock, getOne, getHistory, getMovements, create, update, remove, restock, adjustStock, sell, bulkImport };

@@ -45,7 +45,7 @@ Vercel functions cannot use the local Laragon MySQL server. Create a managed MyS
 
 Use a strong, unique `JWT_SECRET`. Set `DB_SSL=true` when required by the provider. Do not add `.env` files to Git.
 
-Before starting the API, apply the current schema with `npm run migrate` from `bar-inventory-backend`. This applies additive schema migrations for features such as linked Google identities, customer-restricted discounts, customer contact fields, and public marketplace listings. Run this migration against the deployment's configured database before using the marketplace.
+Before starting the API, apply the current schema with `npm run migrate` from `bar-inventory-backend`. This applies additive schema migrations for features such as linked Google identities, customer-restricted discounts, customer contact fields, public marketplace listings, CRM lead stages, and Meta lead ingestion. Run this migration against the deployment's configured database before using these features.
 
 For Google sign-in and Google-based business signup, create a Google Identity Services Web OAuth client. Set its client ID as `GOOGLE_CLIENT_ID` on the API and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` on the web app. Use the same ID for both, and add each deployed web origin and local development origin to the OAuth client's authorized JavaScript origins. Google ID tokens are verified by the API before login or business registration.
 
@@ -58,6 +58,22 @@ After deployment, confirm `https://your-api.vercel.app/api/health` returns `stat
 ## Frontend project
 
 Import the same repository again with `bar-inventory-system` as its Root Directory. Set `NEXT_PUBLIC_API_URL` to the API deployment origin, for example `https://your-api.vercel.app`, then redeploy. This variable is intentionally public because it contains only the API URL.
+
+The CRM's **Website inquiry form** button generates a public link and iframe embed code for the hosted web app. Website submissions are rate-limited and saved to the selected business CRM with source `Website`. Set `NEXT_PUBLIC_APP_URL` to the deployed frontend origin when generating links from a desktop build; browser use derives the current hosted origin automatically. Public form submissions use the hosted API/database, so they are not synchronized into a standalone desktop installation's local SQLite data.
+
+CRM automatic salesperson assignment uses migration `030-crm-auto-assignment`, applied by `npm run migrate` from `bar-inventory-backend`. Owners and administrators can configure source/city rules and a fallback team. New unassigned inquiries go to the least-loaded active salesperson in the first matching team.
+
+## Meta Lead Ads
+
+The CRM supports Facebook and Instagram Instant Form leads through the Meta Page `leadgen` webhook. Run `npm run migrate` against the API database before enabling this integration. The API Center is available to business owners and administrators from the sidebar.
+
+In the API Center, save the Meta App ID, Facebook Page ID, App Secret, Page Access Token, Graph API version, and a generated Webhook Verify Token. App secrets and tokens are encrypted at rest using the existing integration encryption key. For Vercel or a multi-instance deployment, configure a stable 64-character hexadecimal `ETIMS_ENCRYPTION_KEY`; do not rely on the generated local key file in an ephemeral deployment.
+
+Set `PUBLIC_API_URL` to the public API origin (for example `https://your-api.vercel.app`) and set `CRON_SECRET` to a strong random value in the API deployment. The API Center displays the callback URL. In Meta Developer Dashboard, configure that URL and verify token, subscribe the app to the Page `leadgen` field, then subscribe the Facebook Page to the app. Complete Meta's required permissions and app review before connecting production Pages. Instagram Instant Forms use the connected Facebook Page's lead webhook.
+
+Webhook notifications are signature-verified and persisted in a retryable database queue before lead retrieval. Vercel uses the scheduled worker in `bar-inventory-backend/vercel.json`; self-hosted APIs poll the queue in-process. Meta external lead IDs are deduplicated. A matching existing CRM lead receives an attribution activity instead of a second lead. New leads use the existing salesperson assignment rules and start in `New lead`.
+
+The existing website inquiry form continues to create CRM leads. WhatsApp Cloud API and Meta Conversions API are not included in this first integration phase; WhatsApp requires a decision on the provider handling the business number.
 
 ## Production check
 
