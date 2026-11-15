@@ -68,6 +68,7 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 app.use('/api/integrations/meta/webhook', express.raw({ type: 'application/json', limit: '1mb' }), require('./src/routes/metaWebhook'));
+app.use('/api/integrations/whatsapp/webhook', express.raw({ type: 'application/json', limit: '1mb' }), require('./src/routes/whatsAppWebhook'));
 app.use('/api/integrations/meta/worker', require('./src/routes/metaWorker'));
 app.use('/api/inventory', express.json({limit:'4mb'}));
 app.use(express.json({ limit: '1mb' }));

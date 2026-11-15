@@ -45,7 +45,7 @@ Vercel functions cannot use the local Laragon MySQL server. Create a managed MyS
 
 Use a strong, unique `JWT_SECRET`. Set `DB_SSL=true` when required by the provider. Do not add `.env` files to Git.
 
-Before starting the API, apply the current schema with `npm run migrate` from `bar-inventory-backend`. This applies additive schema migrations for features such as linked Google identities, customer-restricted discounts, customer contact fields, public marketplace listings, CRM lead stages, and Meta lead ingestion. Run this migration against the deployment's configured database before using these features.
+Before starting the API, apply the current schema with `npm run migrate` from `bar-inventory-backend`. This applies additive schema migrations for features such as linked Google identities, customer-restricted discounts, customer contact fields, public marketplace listings, CRM lead stages, Meta/WhatsApp lead ingestion, and configurable CRM follow-ups. Run this migration against the deployment's configured database before using these features.
 
 For Google sign-in and Google-based business signup, create a Google Identity Services Web OAuth client. Set its client ID as `GOOGLE_CLIENT_ID` on the API and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` on the web app. Use the same ID for both, and add each deployed web origin and local development origin to the OAuth client's authorized JavaScript origins. Google ID tokens are verified by the API before login or business registration.
 
@@ -61,7 +61,7 @@ Import the same repository again with `bar-inventory-system` as its Root Directo
 
 The CRM's **Website inquiry form** button generates a public link and iframe embed code for the hosted web app. Website submissions are rate-limited and saved to the selected business CRM with source `Website`. Set `NEXT_PUBLIC_APP_URL` to the deployed frontend origin when generating links from a desktop build; browser use derives the current hosted origin automatically. Public form submissions use the hosted API/database, so they are not synchronized into a standalone desktop installation's local SQLite data.
 
-CRM automatic salesperson assignment uses migration `030-crm-auto-assignment`, applied by `npm run migrate` from `bar-inventory-backend`. Owners and administrators can configure source/city rules and a fallback team. New unassigned inquiries go to the least-loaded active salesperson in the first matching team.
+CRM automatic salesperson assignment uses migration `030-crm-auto-assignment`, applied by `npm run migrate` from `bar-inventory-backend`. Owners and administrators can configure source/city rules and a fallback team. New unassigned inquiries go to the least-loaded active salesperson in the first matching team. In the same CRM settings window, configure the automatic first follow-up for incoming Meta and WhatsApp leads to **In 1 hour** or **In 1 day**; an existing manually scheduled follow-up is preserved.
 
 ## Meta Lead Ads
 
@@ -73,7 +73,11 @@ Set `PUBLIC_API_URL` to the public API origin (for example `https://your-api.ver
 
 Webhook notifications are signature-verified and persisted in a retryable database queue before lead retrieval. Vercel uses the scheduled worker in `bar-inventory-backend/vercel.json`; self-hosted APIs poll the queue in-process. Meta external lead IDs are deduplicated. A matching existing CRM lead receives an attribution activity instead of a second lead. New leads use the existing salesperson assignment rules and start in `New lead`.
 
-The existing website inquiry form continues to create CRM leads. WhatsApp Cloud API and Meta Conversions API are not included in this first integration phase; WhatsApp requires a decision on the provider handling the business number.
+## WhatsApp Business leads
+
+The API Center also accepts incoming messages from the WhatsApp Business Platform Cloud API. Save the business phone number ID, Meta App Secret and a webhook verify token in its WhatsApp section, enable the integration, then configure the displayed HTTPS callback URL in the Meta Developer App and subscribe the WhatsApp Business Account to the `messages` webhook field. The WhatsApp webhook uses the same stable `ETIMS_ENCRYPTION_KEY` requirement described above.
+
+Inbound messages are signature-verified, queued for retry, and deduplicated by WhatsApp message ID. The first message from a phone number creates a `WhatsApp` CRM lead; later messages from that number are recorded as inbound lead activities. CRM automatic salesperson assignment rules apply when enabled, and the configured one-hour/one-day follow-up is scheduled on new leads. The API Center shows recent webhook processing status and errors. The existing website inquiry form continues to create CRM leads.
 
 ## Production check
 

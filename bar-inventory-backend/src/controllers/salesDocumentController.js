@@ -206,8 +206,11 @@ async function postInvoice(client, documentId, header, lines, totals, paidAmount
 }
 
 async function postCreditNote(client, documentId, header, lines, totals, userId, businessId = 1) {
+  await require('../utils/accountingDefaults').ensureSalesAccountingMappings(client,totals.taxTotal>0);
+  let totalCogs = 0;
   for (const line of lines) {
     await client.query('UPDATE inventory_items SET stock=stock+?,sold=GREATEST(sold-?,0),updated_at=NOW() WHERE id=? AND business_id=?', [line.quantity, line.quantity, line.itemId, businessId]);
+    totalCogs += Number(line.originalCost || 0) * line.quantity;
     const { rows: [updated] } = await client.query('SELECT * FROM inventory_items WHERE id=? AND business_id=?', [line.itemId, businessId]);
     await client.query(
       'INSERT INTO inventory_stock_log (item_id, change_type, qty_change, before_stock, after_stock, user_id, note) VALUES (?,?,?,?,?,?,?)',
@@ -217,6 +220,7 @@ async function postCreditNote(client, documentId, header, lines, totals, userId,
   const invoice = await client.query('SELECT customer_id FROM sales_documents WHERE id=? AND business_id=?', [header.referenceInvoiceId, businessId]);
   const customerId = invoice.rows[0]?.customer_id;
   if (customerId) await client.query('UPDATE customers SET balance=GREATEST(balance-?,0) WHERE id=? AND business_id=?', [totals.total, customerId, businessId]);
+  await JournalEngine.generate('CREDIT_NOTE',totals.total,`Credit note #${documentId}`,header.notes||`Credit note for invoice #${header.referenceInvoiceId}`,client,{cogsAmount:totalCogs,taxAmount:totals.taxTotal,postingDate:header.documentDate});
   await client.query('UPDATE sales_documents SET status=? WHERE id=? AND business_id=?', ['issued', documentId, businessId]);
 }
 

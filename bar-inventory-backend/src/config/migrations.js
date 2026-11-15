@@ -157,6 +157,10 @@ async function migrate(connection) {
     await q("CREATE TABLE IF NOT EXISTS crm_integration_events (id BIGINT AUTO_INCREMENT PRIMARY KEY,business_id INT NOT NULL,provider VARCHAR(30) NOT NULL,event_id VARCHAR(100) NOT NULL,payload_json JSON NOT NULL,status VARCHAR(20) NOT NULL DEFAULT 'pending',attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,last_error VARCHAR(1000) NULL,lead_id INT NULL,received_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,processed_at TIMESTAMP NULL,processing_at TIMESTAMP NULL,next_attempt_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_crm_integration_event(business_id,provider,event_id),KEY idx_crm_integration_queue(provider,status,next_attempt_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     await q("CREATE TABLE IF NOT EXISTS crm_lead_attributions (id BIGINT AUTO_INCREMENT PRIMARY KEY,business_id INT NOT NULL,lead_id INT NOT NULL,provider VARCHAR(30) NOT NULL,external_lead_id VARCHAR(100) NOT NULL,form_id VARCHAR(100) NULL,ad_id VARCHAR(100) NULL,campaign_id VARCHAR(100) NULL,source_created_at VARCHAR(40) NULL,metadata_json JSON NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_crm_lead_attribution(business_id,provider,external_lead_id),KEY idx_crm_attribution_lead(business_id,lead_id,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   });
+  await step('034-crm-inbound-follow-up',async()=>{
+    await add('crm_assignment_settings','follow_up_delay_minutes','SMALLINT UNSIGNED NOT NULL DEFAULT 1440');
+    await q("CREATE TABLE IF NOT EXISTS whatsapp_integration_configs (business_id INT PRIMARY KEY,phone_number_id VARCHAR(80) NOT NULL,app_secret_encrypted TEXT NULL,verify_token_encrypted TEXT NULL,enabled TINYINT(1) NOT NULL DEFAULT 0,updated_by INT NULL,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  });
 
 }
 module.exports = { migrate };

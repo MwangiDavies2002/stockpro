@@ -84,6 +84,17 @@ test('credit note must reference an invoice and reverses stock', async () => {
   const credit = await invoke(salesDocuments.create, { ...payload('credit_note'), referenceInvoiceId: invoice.result.id });
   assert.equal(credit.result.type, 'credit_note');
   assert.equal((await run('SELECT stock FROM inventory_items WHERE id=1')).rows[0].stock, 10);
+  const entries = (await run('SELECT id,reference FROM journal_entries ORDER BY id')).rows;
+  const creditEntry = entries.find(entry => entry.reference === `Credit note #${credit.result.id}`);
+  assert.ok(creditEntry, 'credit note must post a journal entry');
+  const lines = (await run('SELECT account_id,debit,credit FROM journal_entry_lines WHERE journal_entry_id=?', [creditEntry.id])).rows;
+  assert.deepEqual(lines.map(line => [line.account_id, Number(line.debit), Number(line.credit)]), [
+    [2, 180, 0],
+    [5, 28.8, 0],
+    [1, 0, 208.8],
+    [4, 80, 0],
+    [3, 0, 80],
+  ]);
   await assert.rejects(invoke(salesDocuments.create, { ...payload('credit_note'), referenceInvoiceId: invoice.result.id }), /exceeds/);
 });
 

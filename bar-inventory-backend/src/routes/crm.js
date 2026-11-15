@@ -10,6 +10,8 @@ router.get('/',ctrl.overview);
 router.get('/leads',ctrl.getLeads);
 router.get('/assignment-settings',ctrl.getAssignmentSettings);
 router.put('/assignment-settings',ctrl.saveAssignmentSettings);
+router.get('/leads/recent',ctrl.getRecentLeads);
+router.get('/leads/:id/audit',ctrl.getLeadAuditLog);
 router.get('/message-templates',ctrl.getMessageTemplates);
 router.post('/message-templates',ctrl.saveMessageTemplate);
 router.put('/message-templates/:id',ctrl.saveMessageTemplate);

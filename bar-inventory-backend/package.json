@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "npm run test:purchases && npm run test:sales-ar && node --test test/providers.test.js",
+    "test": "npm run test:purchases && npm run test:sales-ar && node --test test/providers.test.js test/metaLeadIntegration.test.js",
     "dev": "nodemon server.js",
     "migrate": "node migrate-all.js",
     "migrate:purchases": "node migrate-purchases.js",

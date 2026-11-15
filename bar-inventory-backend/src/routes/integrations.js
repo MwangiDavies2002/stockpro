@@ -9,4 +9,7 @@ router.post('/meta/verify-token', controller.generateVerifyToken);
 router.post('/meta/test', controller.testMetaConfig);
 router.post('/meta/subscribe', controller.subscribeMetaPage);
 router.get('/meta/events', controller.getMetaEvents);
+router.get('/whatsapp/config', controller.getWhatsAppConfig);
+router.put('/whatsapp/config', controller.saveWhatsAppConfig);
+router.get('/whatsapp/events', controller.getWhatsAppEvents);
 module.exports = router;

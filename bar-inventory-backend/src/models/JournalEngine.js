@@ -158,6 +158,18 @@ const JournalEngine = {
         }
         break;
 
+      case 'CREDIT_NOTE': {
+        const tax=Number(data?.taxAmount||0),net=Number((Number(amount)-tax).toFixed(2));
+        if(!map.sales_revenue||!map.sales_receivable)throw Object.assign(new Error('Map Sales Revenue and Accounts Receivable before issuing a credit note'),{status:400});
+        if(tax>0&&!map.sales_vat_output)throw Object.assign(new Error('Map a VAT Output account before issuing a taxed credit note'),{status:400});
+        if(data?.cogsAmount>0&&(!map.inventory_cogs||!map.inventory_asset))throw Object.assign(new Error('Map Inventory Asset and Cost of Sales before returning stocked goods'),{status:400});
+        if(net>0)lines.push({account_id:map.sales_revenue,debit:net,description:'Credit note - Sales Reversal'});
+        if(tax>0)lines.push({account_id:map.sales_vat_output,debit:tax,description:'Credit note - VAT Reversal'});
+        if(amount>0)lines.push({account_id:map.sales_receivable,credit:amount,description:'Credit note - Customer Credit'});
+        if(data?.cogsAmount>0){lines.push({account_id:map.inventory_asset,debit:data.cogsAmount,description:'Credit note - Stock Return'});lines.push({account_id:map.inventory_cogs,credit:data.cogsAmount,description:'Credit note - COGS Reversal'});}
+        break;
+      }
+
       case 'INVENTORY_SOLD':
         if (map.inventory_cogs && map.inventory_asset) {
           // Debit COGS, Credit Inventory Asset

@@ -25,6 +25,19 @@ function publicConfig(req, config) {
   };
 }
 
+function publicWhatsAppConfig(req, config) {
+  const baseUrl = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  const businessId = getBusinessId(req);
+  return {
+    phoneNumberId: config?.phone_number_id || '',
+    enabled: Boolean(config?.enabled),
+    appSecretConfigured: Boolean(config?.app_secret_encrypted),
+    verifyTokenConfigured: Boolean(config?.verify_token_encrypted),
+    webhookUrl: `${baseUrl}/api/integrations/whatsapp/webhook/${businessId}`,
+    updatedAt: config?.updated_at || null,
+  };
+}
+
 exports.getMetaConfig = async (req, res, next) => {
   try {
     assertAdmin(req);
@@ -140,6 +153,62 @@ exports.getMetaEvents = async (req, res, next) => {
     const { rows } = await query(
       `SELECT id,event_id,status,attempts,last_error,lead_id,received_at,processed_at
        FROM crm_integration_events WHERE business_id=? AND provider='meta'
+       ORDER BY id DESC LIMIT 20`,
+      [getBusinessId(req)]
+    );
+    res.json(rows);
+  } catch (error) { next(error); }
+};
+
+exports.getWhatsAppConfig = async (req, res, next) => {
+  try {
+    assertAdmin(req);
+    const { rows } = await query('SELECT * FROM whatsapp_integration_configs WHERE business_id=?', [getBusinessId(req)]);
+    res.json(publicWhatsAppConfig(req, rows[0]));
+  } catch (error) { next(error); }
+};
+
+exports.saveWhatsAppConfig = async (req, res, next) => {
+  try {
+    assertAdmin(req);
+    const body = req.body || {};
+    const phoneNumberId = String(body.phoneNumberId || '').trim();
+    const appSecret = typeof body.appSecret === 'string' ? body.appSecret.trim() : '';
+    const verifyToken = typeof body.verifyToken === 'string' ? body.verifyToken.trim() : '';
+    const enabled = body.enabled === true;
+    if (!/^\d{1,80}$/.test(phoneNumberId)) {
+      return res.status(400).json({ message: 'Enter the numeric WhatsApp Business phone number ID' });
+    }
+    if (appSecret.length > 500 || verifyToken.length > 200) {
+      return res.status(400).json({ message: 'One or more WhatsApp credentials are too long' });
+    }
+    const businessId = getBusinessId(req);
+    const { rows } = await query('SELECT * FROM whatsapp_integration_configs WHERE business_id=?', [businessId]);
+    const previous = rows[0];
+    if (enabled && (!(appSecret || previous?.app_secret_encrypted) || !(verifyToken || previous?.verify_token_encrypted))) {
+      return res.status(400).json({ message: 'Save the Meta App Secret and WhatsApp Webhook Verify Token before enabling WhatsApp leads' });
+    }
+    await query(
+      `INSERT INTO whatsapp_integration_configs
+       (business_id,phone_number_id,app_secret_encrypted,verify_token_encrypted,enabled,updated_by)
+       VALUES (?,?,?,?,?,?)
+       ON DUPLICATE KEY UPDATE phone_number_id=VALUES(phone_number_id),
+       app_secret_encrypted=COALESCE(VALUES(app_secret_encrypted),app_secret_encrypted),
+       verify_token_encrypted=COALESCE(VALUES(verify_token_encrypted),verify_token_encrypted),
+       enabled=VALUES(enabled),updated_by=VALUES(updated_by),updated_at=CURRENT_TIMESTAMP`,
+      [businessId, phoneNumberId, encrypt(appSecret), encrypt(verifyToken), enabled ? 1 : 0, req.user.id]
+    );
+    const { rows: saved } = await query('SELECT * FROM whatsapp_integration_configs WHERE business_id=?', [businessId]);
+    res.json({ message: 'WhatsApp lead integration settings saved', config: publicWhatsAppConfig(req, saved[0]) });
+  } catch (error) { next(error); }
+};
+
+exports.getWhatsAppEvents = async (req, res, next) => {
+  try {
+    assertAdmin(req);
+    const { rows } = await query(
+      `SELECT id,event_id,status,attempts,last_error,lead_id,received_at,processed_at
+       FROM crm_integration_events WHERE business_id=? AND provider='whatsapp'
        ORDER BY id DESC LIMIT 20`,
       [getBusinessId(req)]
     );

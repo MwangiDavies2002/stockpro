@@ -218,10 +218,12 @@ const crmApi = {
   saveMessageTemplate: (data:any) => api.post('/crm/message-templates',data),
   updateMessageTemplate: (id:number,data:any) => api.put(`/crm/message-templates/${id}`,data),
   overview: () => api.get('/crm'),
+  getRecentLeads: () => api.get('/crm/leads/recent'),
   getLeads: () => api.get('/crm/leads'),
   getLead: (id:number) => api.get(`/crm/leads/${id}`),
   createLead: (data:any) => api.post('/crm/leads',data),
   updateLead: (id:number,data:any) => api.put(`/crm/leads/${id}`,data),
+  getLeadAudit: (id:number) => api.get(`/crm/leads/${id}/audit`),
   logLeadActivity: (id:number,data:any) => api.post(`/crm/leads/${id}/activities`,data),
   registerLead: (id:number,data:any={}) => api.post(`/crm/leads/${id}/register`,data),
   updateProfile: (id:number,data:any) => api.patch(`/crm/customers/${id}`,data),
@@ -282,6 +284,9 @@ export const integrationsApi={
   testMetaConfig:()=>api.post('/integrations/meta/test'),
   subscribeMetaPage:()=>api.post('/integrations/meta/subscribe'),
   getMetaEvents:()=>api.get('/integrations/meta/events'),
+  getWhatsAppConfig:()=>api.get('/integrations/whatsapp/config'),
+  saveWhatsAppConfig:(data:{phoneNumberId:string;appSecret?:string;verifyToken?:string;enabled:boolean})=>api.put('/integrations/whatsapp/config',data),
+  getWhatsAppEvents:()=>api.get('/integrations/whatsapp/events'),
 };
 
 export const etimsApi = {
