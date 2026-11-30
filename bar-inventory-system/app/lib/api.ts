@@ -275,7 +275,15 @@ const subscriptionsApi = {
   approve: (id: number) => api.patch(`/subscriptions/${id}/approve`),
 };
 const loyaltyApi = { getCustomers: () => api.get('/loyalty/customers'), getRedemptions: () => api.get('/loyalty/redemptions'), redeem: (data: { customerId: number; reward: string; points: number }) => api.post('/loyalty/redeem', data) };
-const fleetApi={dashboard:()=>api.get('/fleet/dashboard'),list:(resource:string)=>api.get(`/fleet/${resource}`),create:(resource:string,data:any)=>api.post(`/fleet/${resource}`,data),update:(resource:string,id:number,data:any)=>api.put(`/fleet/${resource}/${id}`,data),remove:(resource:string,id:number)=>api.delete(`/fleet/${resource}/${id}`)};
+const fleetApi={dashboard:()=>api.get('/fleet/dashboard'),list:(resource:string)=>api.get(`/fleet/${resource}`),create:(resource:string,data:any)=>api.post(`/fleet/${resource}`,data),update:(resource:string,id:number,data:any)=>api.put(`/fleet/${resource}/${id}`,data),remove:(resource:string,id:number)=>api.delete(`/fleet/${resource}/${id}`),search:(q:string)=>api.get('/fleet/vehicles/search',{params:{q}})};
+const carWashApi = {
+  getServices: () => api.get('/car-wash/services'),
+  saveService: (data: any, id?: number) => id ? api.put(`/car-wash/services/${id}`, data) : api.post('/car-wash/services', data),
+  getQueue: () => api.get('/car-wash/queue'),
+  checkIn: (data: any) => api.post('/car-wash/check-in', data),
+  updateStatus: (id: number, status: string) => api.put(`/car-wash/orders/${id}/status`, { status }),
+  pay: (id: number, data: { paymentMethod: string }) => api.post(`/car-wash/orders/${id}/pay`, data)
+};
 const marketplaceApi={search:(q='')=>api.get('/marketplace/products',{params:q?{q}:undefined}),getProduct:(id:string|number)=>api.get(`/marketplace/products/${id}`),manage:()=>api.get('/marketplace/manage'),save:(id:number,data:{description:string;whatsappPhone:string;published:boolean})=>api.put(`/marketplace/manage/${id}`,data)};
 export const integrationsApi={
   getMetaConfig:()=>api.get('/integrations/meta/config'),
@@ -442,5 +450,5 @@ export interface DiscountPayload {
   active?: boolean;
 }
 
-export { stockTransfersApi,expensesApi,inventoryApi, ordersApi, suppliersApi, reportsApi, mpesaApi, salesApi, salesDocumentsApi, discountsApi, usersApi, shiftsApi, locationsApi, customersApi, crmApi, subscriptionsApi, loyaltyApi, accountsApi, treasuryApi, settingsApi, journalEntryApi, referenceDataApi, fleetApi, marketplaceApi };
+export { stockTransfersApi,expensesApi,inventoryApi, ordersApi, suppliersApi, reportsApi, mpesaApi, salesApi, salesDocumentsApi, discountsApi, usersApi, shiftsApi, locationsApi, customersApi, crmApi, subscriptionsApi, loyaltyApi, accountsApi, treasuryApi, settingsApi, journalEntryApi, referenceDataApi, fleetApi, carWashApi, marketplaceApi };
 export default api;

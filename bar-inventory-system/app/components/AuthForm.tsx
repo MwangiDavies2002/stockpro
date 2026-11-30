@@ -46,7 +46,7 @@ export default function AuthForm() {
         const { data } = await authApi.login({ email: form.email, password: form.password });
         Cookies.set('token', data.token, { expires: 7 });
         toast.success('Welcome back!');
-        router.push(data.user?.access?.superadmin?'/superadmin':'/');
+        router.push(data.user?.access?.superadmin?'/superadmin':'/select-module');
       }
     } catch (err: any) {
       const message=err.response?.data?.message
@@ -66,7 +66,7 @@ export default function AuthForm() {
       const { data } = await authApi.googleAuth(credential);
       Cookies.set('token', data.token, { expires: 7 });
       toast.success('Welcome back!');
-      router.push(data.user?.access?.superadmin ? '/superadmin' : '/');
+      router.push(data.user?.access?.superadmin ? '/superadmin' : '/select-module');
     } catch (err: any) {
       if (err.response?.data?.suggestOnboarding) {
         sessionStorage.setItem('stockpro_google_signup', JSON.stringify({ credential, email: err.response.data.email, name: err.response.data.name }));

@@ -114,6 +114,7 @@ app.use('/api/loyalty', loyaltyRoutes);
 app.use('/api/crm', crmRoutes);
 app.use('/api/integrations', require('./src/routes/integrations'));
 app.use('/api/fleet', require('./src/routes/fleet'));
+app.use('/api/car-wash', require('./src/routes/carWash'));
 app.use('/api/marketplace', require('./src/routes/marketplace'));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', timestamp: new Date() }));
 

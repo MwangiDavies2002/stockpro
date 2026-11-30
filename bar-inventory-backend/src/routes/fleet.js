@@ -3,6 +3,7 @@ const {authenticate}=require('../middleware/auth');
 const controller=require('../controllers/fleetController');
 router.use(authenticate);
 router.get('/dashboard',controller.dashboard);
+router.get('/vehicles/search',controller.search);
 router.get('/:resource',controller.collection);
 router.post('/:resource',controller.collection);
 router.put('/:resource/:id',controller.collection);

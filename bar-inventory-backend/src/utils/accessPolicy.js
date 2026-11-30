@@ -3,9 +3,9 @@ const MODULES = [
   ['pos','Point of sale'],['inventory','Products and stock'],['sales','Sales and sales documents'],
   ['customers','Customers'],['reports','Reports'],['expenses','Expenses'],['purchases','Purchases'],['suppliers','Suppliers'],
   ['discounts','Discounts'],['loyalty','Loyalty'],['network','Business network'],['marketplace','Public product marketplace'],['accounting','Accounting and treasury'],
-  ['users','Members'],['roles','Roles'],['locations','Locations'],['settings','Business settings'],['payments','M-Pesa payments'],['integrations','Integrations'],['supermarket','Supermarket operations'],['fleet','Fleet management']
+  ['users','Members'],['roles','Roles'],['locations','Locations'],['settings','Business settings'],['payments','M-Pesa payments'],['integrations','Integrations'],['supermarket','Supermarket operations'],['fleet','Fleet management'],['car-wash','Car wash management']
 ].map(([key,label])=>({key,label,own:['sales','purchases'].includes(key)}));
-const COMMON=['expenses','pos','inventory','sales','customers','reports','users','roles','locations','settings','payments','integrations','marketplace'];
+const COMMON=['expenses','pos','inventory','sales','customers','reports','users','roles','locations','settings','payments','integrations','marketplace','fleet','car-wash'];
 const PACKAGES={
   kiosk:{id:'kiosk',name:'Kiosk',price:500,maxLocations:1,maxMembers:2,modules:['pos','inventory','sales','reports','locations','users','roles','payments','purchases']},
   basic:{id:'basic',name:'Basic POS',price:1000,maxLocations:2,maxMembers:5,modules:COMMON},

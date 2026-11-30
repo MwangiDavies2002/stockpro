@@ -26,7 +26,7 @@ import {useAccess} from './AccessBoundary';
 import ThemePicker from './ThemePicker';
 import HelpAssistant from './HelpAssistant';
 import {useTheme} from './ThemeProvider';
-import {canVisit} from '../lib/access';
+import {ACTIVE_MODULE_KEY,canVisit,pageModule} from '../lib/access';
 import { authApi, treasuryApi, accountsApi } from '../lib/api';
 import { toast } from 'sonner';
 
@@ -163,11 +163,14 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
     } catch {}
     Cookies.remove('token');
     sessionStorage.removeItem('stockpro_superadmin_token');
+    sessionStorage.removeItem(ACTIVE_MODULE_KEY);
     router.push('/login');
     toast.success('Logged out successfully');
   }
 
-  const visibleItems = NAV_ITEMS.map(item=>item.subItems?{...item,subItems:item.subItems.filter(sub=>canVisit(access,sub.href))}:item).filter(item=>item.subItems?item.subItems.length>0:canVisit(access,item.href||''));
+  const activeModule=typeof window==='undefined'?null:sessionStorage.getItem(ACTIVE_MODULE_KEY);
+  const belongsToActiveModule=(href:string)=>!activeModule||pageModule(href)===activeModule;
+  const visibleItems = NAV_ITEMS.map(item=>item.subItems?{...item,subItems:item.subItems.filter(sub=>canVisit(access,sub.href)&&belongsToActiveModule(sub.href))}:item).filter(item=>item.subItems?item.subItems.length>0:canVisit(access,item.href||'')&&belongsToActiveModule(item.href||''));
   return (
     <>
     <nav className={`app-sidebar bg-white border-b border-gray-200 sticky top-0 z-50 md:fixed md:left-0 md:h-screen md:border-r md:overflow-y-auto   ${collapsed ? 'md:w-16' : 'md:w-60'}`}>
@@ -303,6 +306,9 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
                     <p className="text-xs font-medium text-gray-900">{currentUser?.name}</p>
                     <p className="text-xs text-gray-500">{currentUser?.role}</p>
                   </div>
+                  <button type="button" onClick={()=>{setUserMenuOpen(false);router.push('/select-module');}} className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                    <Package className="w-3 h-3" /> Change module
+                  </button>
                         <button
                           type="button"
                           onClick={handleLogout}
