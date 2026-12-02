@@ -127,6 +127,10 @@ export default function InventoryPage() {
     void loadReferenceData(nextLocationId);
     setModalOpen(true);
   }
+  function openQuickAdd(type:'units'|'categories'|'brands') {
+    if (!form.locationId) return toast.error('Select a business location before adding product setup data.');
+    setQuickAdd(type);
+  }
   function openEdit(item: InventoryItem) {
     setEditItem(item);setAttempted(false);requestId.current=crypto.randomUUID();
     const nextLocationId = String((item as any).location_id || form.locationId || locations[0]?.id || '');
@@ -485,21 +489,21 @@ export default function InventoryPage() {
                   <div className="flex gap-2"><select id="item-category" value={form.categoryId} onChange={(e) => { const row = categories.find(c => String(c.id) === e.target.value); setForm({...form, categoryId: e.target.value, category: row?.name || ''}); }} className="min-w-0 flex-1 px-3 py-2 border border-gray-300 rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
                     <option value="">No category</option>
                     {categories.map((c) => <option key={c.id} value={c.id}>{c.parent_name ? `${c.parent_name} / ${c.name}` : c.name}</option>)}
-                  </select><button type="button" aria-label="Add category" onClick={() => setQuickAdd('categories')} disabled={!form.locationId} className="px-3 py-2 rounded-sm border border-gray-300 hover:bg-gray-50 disabled:opacity-50">Add</button></div>
+                  </select><button type="button" aria-label="Add category" onClick={() => openQuickAdd('categories')} className="px-3 py-2 rounded-sm border border-gray-300 hover:bg-gray-50">Add</button></div>
                 </div>
                 <div>
                   <label htmlFor="item-unit" className="text-xs font-medium text-gray-600 mb-1 block">Unit</label>
                   <div className="flex gap-2"><select id="item-unit" disabled={!!editItem&&editItem.stock>0} value={form.unitId} onChange={(e) => { const row = units.find(u => String(u.id) === e.target.value); setForm({...form, unitId: e.target.value, unit: row?.name || ''}); }} className="min-w-0 flex-1 px-3 py-2 border border-gray-300 rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
                     <option value="">{editItem&&form.unit?`Current unit: ${form.unit}`:"Select unit"}</option>
                     {units.map((u) => <option key={u.id} value={u.id}>{u.name}{u.short_name ? ` (${u.short_name})` : ''}</option>)}
-                  </select><button type="button" aria-label="Add unit" onClick={() => setQuickAdd('units')} disabled={!form.locationId} className="px-3 py-2 rounded-sm border border-gray-300 hover:bg-gray-50 disabled:opacity-50">Add</button></div>
+                  </select><button type="button" aria-label="Add unit" onClick={() => openQuickAdd('units')} className="px-3 py-2 rounded-sm border border-gray-300 hover:bg-gray-50">Add</button></div>
                 </div>
                 <div>
                   <label htmlFor="item-brand" className="text-xs font-medium text-gray-600 mb-1 block">Brand</label>
                   <div className="flex gap-2"><select id="item-brand" value={form.brandId} onChange={(e) => { const row = brands.find(b => String(b.id) === e.target.value); setForm({...form, brandId: e.target.value, brand: row?.name || ''}); }} className="min-w-0 flex-1 px-3 py-2 border border-gray-300 rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
                     <option value="">No brand</option>
                     {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                  </select><button type="button" aria-label="Add brand" onClick={() => setQuickAdd('brands')} disabled={!form.locationId} className="px-3 py-2 rounded-sm border border-gray-300 hover:bg-gray-50 disabled:opacity-50">Add</button></div>
+                  </select><button type="button" aria-label="Add brand" onClick={() => openQuickAdd('brands')} className="px-3 py-2 rounded-sm border border-gray-300 hover:bg-gray-50">Add</button></div>
                 </div>
                 <div>
                   <label htmlFor="item-stock" className="text-xs font-medium text-gray-600 mb-1 block">{editItem?"Current stock (use a receipt or correction to change)":"Initial stock quantity"}</label>

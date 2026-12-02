@@ -127,8 +127,6 @@ async function onboardBusiness(req, res, next) {
     const fyMonth = Number(s.financialYearStartMonth || 1);
     if (!Number.isInteger(fyMonth) || fyMonth < 1 || fyMonth > 12) return res.status(400).json({ message: 'Financial year start month is invalid' });
 
-    const dupEmail = await client.query('SELECT id FROM users WHERE email=?', [email]);
-    if (dupEmail.rows.length) return res.status(409).json({ message: 'Email already registered' });
     const usernameBase = username.slice(0, 32);
     for (let attempt = 0; attempt < 5; attempt++) {
       const duplicate = await client.query('SELECT id FROM users WHERE username=?', [username]);
@@ -175,20 +173,19 @@ async function onboardBusiness(req, res, next) {
 
 async function login(req, res, next) {
   try {
-    const { email, password } = req.body;
+    const { email, password, businessId } = req.body;
     if (!email || !password) return res.status(400).json({ message: 'email and password required' });
     const { rows } = await query(
       `SELECT u.*, b.name AS business_name, b.currency, b.timezone, b.locale, b.business_type, b.default_tax_rate, b.tax_number,
               b.selling_price_tax_type, b.stock_accounting_method, b.default_low_stock_threshold,
               b.feature_pos_offline, b.feature_multi_currency_sales, b.feature_barcode_scanning, b.feature_service_repair, b.financial_year_start_month
-       FROM users u LEFT JOIN businesses b ON b.id=u.business_id WHERE u.email=?`,
-      [email]
+       FROM users u LEFT JOIN businesses b ON b.id=u.business_id WHERE u.email=?${businessId?' AND u.business_id=?':''}`,
+      businessId?[email,Number(businessId)]:[email]
     );
-    if (!rows.length) return res.status(401).json({ message: 'Invalid credentials' });
-    const user = rows[0];
-    if (!user.active) return res.status(403).json({ message: 'Account is inactive' });
-    const match = await bcrypt.compare(password, user.password);
-    if (!match) return res.status(401).json({ message: 'Invalid credentials' });
+    const matches=[];for(const candidate of rows)if(candidate.active&&await bcrypt.compare(password,candidate.password))matches.push(candidate);
+    if (!matches.length) return res.status(401).json({ message: 'Invalid credentials' });
+    if (matches.length>1&&!businessId)return res.status(409).json({message:'Choose the business you want to sign in to',requiresBusinessSelection:true,businesses:matches.map(user=>({id:user.business_id,name:user.business_name||`Business ${user.business_id}`}))});
+    const user=matches[0];
     res.json({ token: signToken(user), user: {...publicUser(user),access:await loadAccess(user)} });
   } catch (err) { next(err); }
 }

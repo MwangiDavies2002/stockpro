@@ -69,7 +69,7 @@ export const authApi = {
     api.post('/auth/register', data),
   onboardBusiness: (data: BusinessRegistrationPayload) =>
     api.post('/auth/business-registration', data),
-  login: (data: { email: string; password: string }) =>
+  login: (data: { email: string; password: string; businessId?: number }) =>
     api.post('/auth/login', data),
   googleAuth: (credential: string) => api.post('/auth/google', { credential }),
   logout: () => api.post('/auth/logout'),

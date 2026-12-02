@@ -55,6 +55,7 @@ function assertAccess(access,path,method='get',body={}){
  if(access.subscriptionRequired&&!path.startsWith('/auth/')&&!path.startsWith('/subscriptions')&&!(path.startsWith('/mpesa')&&body.purpose==='subscription'))fail('This business needs an active subscription');
  if(path.startsWith('/subscriptions')&&!access.owner)fail('Only the owner can manage packages');
  const module=moduleFor(path,body);if(!module)return;
+ if(module==='locations'&&method.toLowerCase()==='get'&&Array.isArray(access.locationIds)&&access.locationIds.length)return;
  if(!access.plan.modules.includes(module))fail(`${access.plan.name} does not include ${MODULES.find(m=>m.key===module).label}. Choose another package to use this feature.`);
  const p=access.permissions[module]||{};
  const url=path.replace(/^\/api/,'').split('?')[0];const action=/^\/crm\/leads\/\d+\/(activities|register)$/.test(url)&&method.toLowerCase()==='post'?'create':path.startsWith('/stock-transfers')&&method.toLowerCase()!=='get'?'update':/\/convert$/.test(path)?'create':method.toLowerCase()==='get'?'view':method.toLowerCase()==='delete'?'delete':/\/(payments?|pay)(\/|$)/.test(path)?'payments':method.toLowerCase()==='post'&&!/\/\d+\//.test(path)?'create':'update';

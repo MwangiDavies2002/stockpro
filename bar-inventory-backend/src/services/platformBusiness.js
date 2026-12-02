@@ -17,7 +17,7 @@ async function createBusiness(db,actor,body,options){
  const end=dateTime(subscription.endDate||Date.now()+30*86400000),start=dateTime(Date.now());if(end<=start)fail('Subscription end date must be in the future',400);
  const hash=await options.hashPassword(password),tx=await db.getClient();
  try{await tx.query('BEGIN');
-  const existing=await tx.query('SELECT id FROM users WHERE email=? OR username=?',[email,username]);if(existing.rows.length)fail('Email or username already belongs to an account. Each business needs a new owner login.',409);
+  const existing=await tx.query('SELECT id FROM users WHERE username=?',[username]);if(existing.rows.length)fail('Username already belongs to an account.',409);
   const {insertId:bid}=await tx.query('INSERT INTO businesses (name,currency,country,state,city,zip_code,landmark,timezone,locale,logo_url,website,contact_number,alternate_contact_number,registration_plan,subscription_mode,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[name,currency,country,state,city,String(b.zipCode||''),String(b.landmark||''),timezone,'en-KE',b.logoUrl||null,b.website||null,b.contactNumber||null,b.alternateContactNumber||null,plan.id,'managed',actor.id,start]);
   const {insertId:locationId}=await tx.query('INSERT INTO locations (business_id,name,address) VALUES (?,?,?)',[bid,String(b.locationName||'Main Branch').trim()||'Main Branch',`${city}, ${state}`]);
   const ownerName=[first,String(o.lastName||'').trim()].filter(Boolean).join(' ');

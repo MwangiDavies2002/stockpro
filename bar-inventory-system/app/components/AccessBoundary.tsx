@@ -14,7 +14,7 @@ const publicPages=['/login','/register','/register-business','/terms','/privacy'
 export default function AccessBoundary({children}:{children:React.ReactNode}){
  const pathname=usePathname().replace(/\/$/,'')||'/';const [state,setState]=useState<{path:string;user:any;error:string}>({path:'',user:null,error:''});
  const publicPage=publicPages.includes(pathname);
- useEffect(()=>{if(publicPage)return;let active=true;const refresh=()=>{if(!Cookies.get('token')){window.location.assign('/login');return;}authApi.me().then(r=>{if(active)setState({path:pathname,user:r.data,error:''});}).catch(e=>{if(active)setState({path:pathname,user:null,error:e.response?.data?.message||'Could not check your access. Please reload.'});});};refresh();window.addEventListener('focus',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);};},[pathname,publicPage]);
+ useEffect(()=>{if(publicPage)return;let active=true;const refresh=()=>{if(!Cookies.get('token')){window.location.replace('/login');return;}authApi.me().then(r=>{if(active)setState({path:pathname,user:r.data,error:''});}).catch(e=>{Cookies.remove('token');if(active)window.location.replace('/login');});};refresh();window.addEventListener('focus',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);};},[pathname,publicPage]);
  if(publicPage)return <>{children}</>;
  if(state.path!==pathname)return <main className="max-w-5xl mx-auto p-6"><LoadingSheet label="Checking your workspace access" /></main>;
  if(state.error)return <main className="p-8"><h1 className="text-2xl mb-4">Could not open this page</h1><p>{state.error}</p><button onClick={()=>window.location.reload()} className="mt-4 border px-4 py-2">Try again</button></main>;

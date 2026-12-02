@@ -161,6 +161,13 @@ async function migrate(connection) {
     await add('crm_assignment_settings','follow_up_delay_minutes','SMALLINT UNSIGNED NOT NULL DEFAULT 1440');
     await q("CREATE TABLE IF NOT EXISTS whatsapp_integration_configs (business_id INT PRIMARY KEY,phone_number_id VARCHAR(80) NOT NULL,app_secret_encrypted TEXT NULL,verify_token_encrypted TEXT NULL,enabled TINYINT(1) NOT NULL DEFAULT 0,updated_by INT NULL,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   });
+  await step('035-users-email-per-business',async()=>{
+    const [indices]=await q('SHOW INDEX FROM users');
+    const emailUnique=indices.filter(row=>row.Non_unique===0&&row.Column_name==='email'&&row.Key_name!=='PRIMARY');
+    for(const index of emailUnique)await q(`ALTER TABLE users DROP INDEX \`${index.Key_name}\``);
+    const [after]=await q('SHOW INDEX FROM users');
+    if(!after.some(row=>row.Key_name==='uq_users_business_email'))await q('ALTER TABLE users ADD UNIQUE KEY uq_users_business_email(business_id,email)');
+  });
 
 }
 module.exports = { migrate };

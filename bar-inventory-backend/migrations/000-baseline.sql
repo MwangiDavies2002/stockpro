@@ -604,7 +604,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `email` (`email`),
+  UNIQUE KEY `uq_users_business_email` (`business_id`,`email`),
   UNIQUE KEY `uq_users_username` (`username`),
   KEY `idx_users_business` (`business_id`),
   CONSTRAINT `chk_role` CHECK ((`role` in (_utf8mb4'admin',_utf8mb4'employee')))

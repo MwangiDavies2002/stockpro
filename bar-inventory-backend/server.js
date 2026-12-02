@@ -114,7 +114,14 @@ app.use('/api/loyalty', loyaltyRoutes);
 app.use('/api/crm', crmRoutes);
 app.use('/api/integrations', require('./src/routes/integrations'));
 app.use('/api/fleet', require('./src/routes/fleet'));
-app.use('/api/car-wash', require('./src/routes/carWash'));
+// Car-wash is an optional module. Do not prevent the entire API from starting
+// when a deployment does not yet include its route implementation.
+try {
+  app.use('/api/car-wash', require('./src/routes/carWash'));
+} catch (error) {
+  if (error.code !== 'MODULE_NOT_FOUND') throw error;
+  console.warn('Car-wash routes are unavailable; continuing without the optional module.');
+}
 app.use('/api/marketplace', require('./src/routes/marketplace'));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', timestamp: new Date() }));
 

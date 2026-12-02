@@ -4,7 +4,10 @@ const { query, getClient } = require('../config/db');
 const { getBusinessId } = require('../utils/tenant');
 async function getAll(req, res, next) {
   try {
-    const { rows } = await query('SELECT * FROM locations WHERE business_id=? ORDER BY name', [getBusinessId(req)]);
+    const ids=req.user.access?.locationIds;
+    const scoped=Array.isArray(ids);
+    const validIds=(ids||[]).map(Number).filter(Number.isInteger);
+    const { rows } = await query(`SELECT * FROM locations WHERE business_id=?${scoped?' AND id IN ('+validIds.map(()=>'?').join(',')+')':''} ORDER BY name`, [getBusinessId(req),...validIds]);
     res.json(rows);
   } catch (err) { next(err); }
 }

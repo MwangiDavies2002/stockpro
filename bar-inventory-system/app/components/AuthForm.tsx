@@ -7,7 +7,6 @@ import { Package, Eye, EyeOff, Loader2 } from './TextMark';
 import Cookies from 'js-cookie';
 import { authApi } from '../lib/api';
 import { toast } from 'sonner';
-import GoogleSignInButton from './GoogleSignInButton';
 
 type Mode = 'login' | 'register';
 
@@ -20,6 +19,7 @@ export default function AuthForm() {
   const [mode, setMode] = useState<Mode>('login');
   const [loading, setLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [businesses, setBusinesses] = useState<{id:number;name:string}[]>([]);
   const [form, setForm] = useState({
     name: '', email: '', password: '', confirmPassword: '', role: 'employee',
   });
@@ -49,6 +49,7 @@ export default function AuthForm() {
         router.push(data.user?.access?.superadmin?'/superadmin':'/select-module');
       }
     } catch (err: any) {
+      if(err.response?.data?.requiresBusinessSelection){setBusinesses(err.response.data.businesses||[]);return;}
       const message=err.response?.data?.message
         ||(err.code==='ECONNABORTED'?'Sign-in timed out. Check your connection and try again.'
         :err.response?.status?`Sign-in failed (server response ${err.response.status}). Please try again.`
@@ -60,19 +61,11 @@ export default function AuthForm() {
     }
   }
 
-  async function handleGoogleCredential(credential: string) {
+  async function chooseBusiness(businessId:number){
     setLoading(true);
-    try {
-      const { data } = await authApi.googleAuth(credential);
-      Cookies.set('token', data.token, { expires: 7 });
-      toast.success('Welcome back!');
-      router.push(data.user?.access?.superadmin ? '/superadmin' : '/select-module');
-    } catch (err: any) {
-      if (err.response?.data?.suggestOnboarding) {
-        sessionStorage.setItem('stockpro_google_signup', JSON.stringify({ credential, email: err.response.data.email, name: err.response.data.name }));
-        router.push('/register-business?google=1');
-      } else toast.error(err.response?.data?.message || 'Google sign-in failed');
-    } finally { setLoading(false); }
+    try{const {data}=await authApi.login({email:form.email,password:form.password,businessId});Cookies.set('token',data.token,{expires:7});router.push(data.user?.access?.superadmin?'/superadmin':'/select-module');}
+    catch(err:any){toast.error(err.response?.data?.message||'Could not sign in to that business');}
+    finally{setLoading(false);}
   }
 
   return (
@@ -106,7 +99,7 @@ export default function AuthForm() {
             ))}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {businesses.length>0?<section className="space-y-4"><div><h2 className="font-medium text-gray-900">Choose a business</h2><p className="mt-1 text-sm text-gray-500">This email is used by more than one business.</p></div><div className="space-y-2">{businesses.map(b=><button key={b.id} type="button" disabled={loading} onClick={()=>chooseBusiness(b.id)} className="w-full rounded-sm border border-gray-300 px-3 py-3 text-left text-sm font-medium hover:border-brand disabled:opacity-60">{b.name}</button>)}</div><button type="button" onClick={()=>setBusinesses([])} className="text-sm text-gray-600 underline">Use another email</button></section>:<form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'register' && (
               <div>
                 {/** biome-ignore lint/a11y/noLabelWithoutControl: <explanation> */}
@@ -197,17 +190,8 @@ export default function AuthForm() {
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {mode === 'login' ? 'Sign In' : 'Create Account'}
             </button>
-          </form>
+          </form>}
 
-          {mode === 'login' && (
-            <div className="mt-6">
-              <div className="relative mb-6">
-                <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200"></div></div>
-                <div className="relative flex justify-center text-sm"><span className="px-2 bg-white text-gray-500">Or continue with</span></div>
-              </div>
-              <GoogleSignInButton onCredential={handleGoogleCredential} disabled={loading} />
-            </div>
-          )}
         </div>
       </div>
     </div>
