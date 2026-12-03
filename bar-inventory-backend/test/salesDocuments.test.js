@@ -77,6 +77,17 @@ test('zero stock blocks POS and issued invoices but permits quotations and draft
   assert.equal((await run('SELECT * FROM sales')).rows.length, 0);
 });
 
+test('POS can sell the final unit in stock', async () => {
+  await run('UPDATE inventory_items SET stock=1 WHERE id=1');
+  const sale = await invoke(salesDocuments.create, {
+    ...payload('pos'),
+    items: [{ itemId: 1, quantity: 1, unitPrice: 100, discountPercent: 0, taxPercent: 0 }],
+    payment: { amount: 100, method: 'cash' },
+  });
+  assert.equal(sale.code, 201);
+  assert.equal(Number((await run('SELECT stock FROM inventory_items WHERE id=1')).rows[0].stock), 0);
+});
+
 test('credit note must reference an invoice and reverses stock', async () => {
   const invoice = await invoke(salesDocuments.create, payload('invoice'));
   assert.equal((await run('SELECT stock FROM inventory_items WHERE id=1')).rows[0].stock, 8);

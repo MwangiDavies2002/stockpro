@@ -7,6 +7,7 @@ import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { useAccess } from '../components/AccessBoundary';
 import { authApi } from '../lib/api';
+import { canVisit } from '../lib/access';
 
 const navItems = [
   { label: 'Dashboard', href: '/kiosk', icon: BarChart3 },
@@ -20,8 +21,11 @@ const navItems = [
 ];
 
 export default function KioskHeader() {
-  const { user } = useAccess();
+  const { user, access } = useAccess();
   const pathname = usePathname().replace(/\/$/, '') || '/kiosk';
+  const visibleNavItems = canVisit(access, '/purchases/create')
+    ? [...navItems, { label: 'Purchases', href: '/purchases/create', icon: ShoppingCart }]
+    : navItems;
 
   async function signOut() {
     try {
@@ -47,7 +51,7 @@ export default function KioskHeader() {
         </div>
       </div>
       <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2" aria-label="Kiosk navigation">
-        {navItems.map(({ label, href, icon: Icon }) => (
+        {visibleNavItems.map(({ label, href, icon: Icon }) => (
           <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm ${pathname === href ? 'border-emerald-800 font-semibold text-emerald-900' : 'border-transparent hover:border-emerald-700'}`}>
             <Icon size={16} />{label}
           </Link>

@@ -47,8 +47,6 @@ Use a strong, unique `JWT_SECRET`. Set `DB_SSL=true` when required by the provid
 
 Before starting the API, apply the current schema with `npm run migrate` from `bar-inventory-backend`. This applies additive schema migrations for features such as linked Google identities, customer-restricted discounts, customer contact fields, public marketplace listings, CRM lead stages, Meta/WhatsApp lead ingestion, and configurable CRM follow-ups. Run this migration against the deployment's configured database before using these features.
 
-For Google sign-in and Google-based business signup, create a Google Identity Services Web OAuth client. Set its client ID as `GOOGLE_CLIENT_ID` on the API and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` on the web app. Use the same ID for both, and add each deployed web origin and local development origin to the OAuth client's authorized JavaScript origins. Google ID tokens are verified by the API before login or business registration.
-
 ## API project
 
 Import the repository in Vercel with `bar-inventory-backend` as its Root Directory. The API exports its Express application for Vercel and only listens on a port during local development. Set `FRONTEND_URL` to the deployed frontend origin; separate multiple allowed origins with commas.

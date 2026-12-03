@@ -5,6 +5,10 @@ let server,origin,owner,staff,location,product,otherProduct,role;const businesse
 const key=`access-${Date.now()}-${process.pid}`;
 async function request(token,url,method='GET',data){const res=await fetch(origin+'/api'+url,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:data===undefined?undefined:JSON.stringify(data)});const body=await res.json();return{status:res.status,body};}
 before(async()=>{server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));origin=`http://127.0.0.1:${server.address().port}`;});
+test('Google authentication and verification are unavailable',async()=>{
+ const login=await fetch(origin+'/api/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(login.status,404);
+ const signup=await request(null,'/auth/business-registration','POST',{googleCredential:'disabled'});assert.equal(signup.status,400);assert.equal(signup.body.message,'Google verification is unavailable');
+});
 test('registration requires a package and immediately grants its bounded features',async()=>{
  const invalid=await request(null,'/auth/business-registration','POST',{plan:'invalid'});assert.equal(invalid.status,400);
  const res=await request(null,'/auth/business-registration','POST',{plan:'basic',business:{name:key,currency:'KES',country:'Kenya',state:'Nairobi',city:'Nairobi',zipCode:'00100',landmark:'Test',timezone:'Africa/Nairobi'},settings:{defaultBusinessLocation:'Main'},owner:{firstName:'Test',username:key,email:key+'@example.invalid',password:'AccessOnlyStrong123!',confirmPassword:'AccessOnlyStrong123!'}});

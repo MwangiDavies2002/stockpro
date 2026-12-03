@@ -120,7 +120,6 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpenMenu, setMobileOpenMenu] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const [collapsedMenuTop, setCollapsedMenuTop] = useState(0);
 
   const [currentUser, setCurrentUser] = useState(user ?? workspaceUser ?? null);
   const [treasuryConfigured, setTreasuryConfigured] = useState(false);
@@ -169,7 +168,7 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
   }
 
   const activeModule=typeof window==='undefined'?null:sessionStorage.getItem(ACTIVE_MODULE_KEY);
-  const belongsToActiveModule=(href:string)=>!activeModule||pageModule(href)===activeModule;
+  const belongsToActiveModule=(href:string)=>!activeModule||pageModule(href)===activeModule||(activeModule==='pos'&&pageModule(href)==='purchases'&&canVisit(access,href));
   const visibleItems = NAV_ITEMS.map(item=>item.subItems?{...item,subItems:item.subItems.filter(sub=>canVisit(access,sub.href)&&belongsToActiveModule(sub.href))}:item).filter(item=>item.subItems?item.subItems.length>0:canVisit(access,item.href||'')&&belongsToActiveModule(item.href||''));
   return (
     <>
@@ -211,7 +210,7 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
                   <div key={item.label} className="relative">
                     <button
                       type="button"
-                      onClick={(event) => { setOpenMenu(openMenu === item.label ? null : item.label); if(collapsed){const top=event.currentTarget.getBoundingClientRect().top;setCollapsedMenuTop(Math.min(top,window.innerHeight-240));} playPop(); }}
+                      onClick={() => { if (collapsed) { setCollapsed(false); setOpenMenu(item.label); } else setOpenMenu(openMenu === item.label ? null : item.label); playPop(); }}
                       title={collapsed ? item.label : undefined}
                       aria-label={collapsed ? item.label : undefined}
                       className={`flex items-center rounded-sm text-sm font-medium transition-colors ${collapsed ? 'h-10 justify-center px-0' : 'gap-2 px-3 py-2'}
@@ -226,7 +225,7 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
                     </button>
 
                     {openMenu === item.label && (
-                      <div style={collapsed ? {position:'fixed',left:'4rem',top:collapsedMenuTop,width:'14rem'} : undefined} className={`bg-white border border-gray-200 rounded-sm py-1 z-50 ${collapsed ? 'shadow-lg' : 'mt-1 ml-3'}`}>
+                      <div className={`sidebar-menu-popover bg-white border border-gray-200 rounded-sm py-1 z-50 ${collapsed ? 'shadow-lg' : 'mt-1 ml-3'}`}>
                         {item.subItems.filter((sub: any) => canVisit(access,sub.href)).map((sub) => (
                           <Link
                             key={sub.href}
@@ -301,7 +300,7 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-sm  py-1 z-50">
+                <div className="sidebar-menu-popover absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-sm py-1 z-50">
                   <div className="px-3 py-2 border-b border-gray-100">
                     <p className="text-xs font-medium text-gray-900">{currentUser?.name}</p>
                     <p className="text-xs text-gray-500">{currentUser?.role}</p>

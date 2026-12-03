@@ -4,7 +4,7 @@ async function purchaseWorkflow(request,fixtures,key){
  const shop=await register(key),call=(url,method='GET',data)=>request(shop.token,url,method,data);
  const ok=async(url,method='GET',data)=>{const r=await call(url,method,data);assert.ok(r.status<300,JSON.stringify({url,...r}));return r.body;};
  const supplier=await ok('/suppliers','POST',{name:'Agreed supplier',phone:'0700000011',email:'supplier@example.invalid',address:'Warehouse road'});
- const product=await ok('/inventory','POST',{name:'Purchased item',sku:key,barcode:key+'-barcode',locationId:shop.locationId,stock:10,cost:50,price:90,threshold:0});
+ const product=await ok('/inventory','POST',{name:'Purchased item',sku:'PURCH001',barcode:key+'-barcode',locationId:shop.locationId,stock:10,cost:50,price:90,threshold:0});
  const expense=await ok('/inventory','POST',{name:'Consumed supply',locationId:shop.locationId,stock:4,cost:10,price:20,threshold:0});
  const makeAccount=(name,type,opening=0)=>ok('/accounts','POST',{account_name:name,account_type:type,opening_balance:opening,as_of:'2026-10-01'});
  const cash=await makeAccount('Any named current asset','Assets',1000),ap=await makeAccount('Supplier control','Liabilities'),asset=await makeAccount('Stock control','Assets'),cost=await makeAccount('Purchase operating expense','Expenses'),vat=await makeAccount('Recoverable input tax','Assets');

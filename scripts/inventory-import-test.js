@@ -19,7 +19,7 @@ assert.equal(mapInventoryImportRow({'Product Name':'Part',Brand:'Maker',Barcode:
 assert.equal(mapInventoryImportRow({'Product Name':'Part',Brand:'Maker',Barcode:'000123'}).barcode,'000123');
 assert.equal(mapInventoryImportRow({ 'Product Name': 'Test', 'Purchase Price (Including Tax)': '', 'Purchase Price (Excluding Tax)': 15 }).cost, 15);
 
-let items = [expected, { ...expected, name: 'No category', category: '', sku: 'NO-CATEGORY' }];
+let items = [expected, { ...expected, name: 'No category', category: '', sku: 'NOCAT123' }];
 if (process.argv[2]) {
   const workbook = XLSX.readFile(process.argv[2]);
   const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);

@@ -78,10 +78,10 @@ test('products can be created, edited and imported with blank categories', async
   assert.equal(Number(item.track_serial_numbers), 1); assert.equal(item.serial_number, 'IMEI-TEST-01'); assert.equal(item.chassis_number, 'CHASSIS-01'); assert.equal(item.color, 'Blue'); assert.equal(item.lot_number, 'LOT-01'); assert.equal(Number(item.not_for_selling), 1);
   const { result: edited } = await invoke(inventory.update, { name: item.name, category: '', unit: item.unit, stock: 0, threshold: 5, cost: 0, price: 12, locationId: 1 }, { id: item.id });
   assert.equal(edited.category, '');
-  const imported = await invoke(inventory.bulkImport, { items: [{ name: 'Imported part', category: '', unit: 'Pieces', stock: 10, threshold: 0, cost: 2, price: 3, sku: 'BLANK-CATEGORY' }] });
+  const imported = await invoke(inventory.bulkImport, { items: [{ name: 'Imported part', category: '', unit: 'Pieces', stock: 10, threshold: 0, cost: 2, price: 3, sku: 'BLANKCAT' }] });
   assert.equal(imported.code, 201);
   assert.equal(imported.result.createdCount, 1);
-  const { rows: [saved] } = await run("SELECT * FROM inventory_items WHERE sku='BLANK-CATEGORY'");
+  const { rows: [saved] } = await run("SELECT * FROM inventory_items WHERE sku='BLANKCAT'");
   assert.equal(saved.category, '');
   assert.equal(saved.threshold, 0);
   const invalid = await invoke(inventory.bulkImport, { items: [{ name: '', category: '' }] });

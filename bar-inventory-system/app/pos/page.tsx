@@ -39,6 +39,11 @@ interface CartLine {
 }
 
 const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const normalizeMpesaPhone = (value: string) => {
+  const compact = value.trim().replace(/[\s()-]/g, '').replace(/^\+/, '');
+  const normalized = compact.startsWith('0') ? `254${compact.slice(1)}` : compact;
+  return /^254[17]\d{8}$/.test(normalized) ? normalized : '';
+};
 const shiftCloseTime=(shift:any)=>{if(!shift?.opened_at)return null;const opened=new Date(String(shift.opened_at).replace(' ','T'));if(!Number.isFinite(opened.getTime()))return null;return new Date(opened.getTime()+Number(shift.duration_hours||12)*3600000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});};
 
 export default function POSPage() {
@@ -56,6 +61,7 @@ export default function POSPage() {
   const checkoutRequestId = useRef<string|null>(null);
   const pendingMpesa=useRef<{id:string;requestId:string}|null>(null);
   const [mpesaPhone,setMpesaPhone]=useState('');
+  const [mpesaPhoneModalOpen,setMpesaPhoneModalOpen]=useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [posSettings, setPosSettings] = useState<any>({ posShortcuts:{}, disableExpressCheckout:false, hideProductSuggestions:false, disableDiscount:false, enableTransactionDate:true, disableCreditSaleButton:false });
@@ -131,7 +137,7 @@ export default function POSPage() {
     };
     const onShortcut=(event:KeyboardEvent)=>{
       const target=event.target;
-      if(!shift||!shiftStatusChecked||shiftModalOpen||ageModalOpen||creditModalOpen||newCustomerModalOpen||paymentPickerOpen||target instanceof HTMLElement&&(target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(target.tagName)))return;
+      if(!shift||!shiftStatusChecked||shiftModalOpen||ageModalOpen||creditModalOpen||newCustomerModalOpen||paymentPickerOpen||mpesaPhoneModalOpen||target instanceof HTMLElement&&(target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(target.tagName)))return;
       const shortcuts=posSettings.posShortcuts||{};
       const action=Object.entries(shortcuts).find(([,value])=>matches(event,String(value||'')))?.[0];
       if(!action)return;
@@ -144,7 +150,7 @@ export default function POSPage() {
     };
     window.addEventListener('keydown',onShortcut);
     return()=>window.removeEventListener('keydown',onShortcut);
-  },[shift,shiftStatusChecked,shiftModalOpen,ageModalOpen,creditModalOpen,newCustomerModalOpen,paymentPickerOpen,posSettings,cart,products,locationId]);
+  },[shift,shiftStatusChecked,shiftModalOpen,ageModalOpen,creditModalOpen,newCustomerModalOpen,paymentPickerOpen,mpesaPhoneModalOpen,posSettings,cart,products,locationId]);
 
   // Load any queued offline sales from previous sessions
   useEffect(() => {
@@ -419,7 +425,13 @@ export default function POSPage() {
     setMultiPayOpen(false);void checkout('cash',undefined,rows);
   }
 
-  async function checkout(method: 'cash' | 'mpesa' | 'card' | 'bank' | 'credit', customerId?: number, splitPayments?:Array<{method:'cash'|'card';amount:number;referenceNo?:string}>, paymentLabel?:string) {
+  function requestMpesaCheckout(){
+    if(!shift){setShiftModalOpen(true);toast.error('Open a shift before completing a sale');return;}
+    if(pendingMpesa.current){void checkout('mpesa');return;}
+    setMpesaPhoneModalOpen(true);
+  }
+
+  async function checkout(method: 'cash' | 'mpesa' | 'card' | 'bank' | 'credit', customerId?: number, splitPayments?:Array<{method:'cash'|'card';amount:number;referenceNo?:string}>, paymentLabel?:string, mpesaPhoneOverride?:string) {
     if (!shift) { setShiftModalOpen(true); return toast.error('Open a shift before completing a sale'); }
     if(pendingMpesa.current&&method!=='mpesa')return toast.error('Resolve the pending M-Pesa payment before using another payment method');
     if (checkoutLockRef.current) return;
@@ -432,6 +444,8 @@ export default function POSPage() {
       toast.error(`${invalidLine.name}: price and quantity must be greater than 0`);
       return;
     }
+    const normalizedMpesaPhone=method==='mpesa'?normalizeMpesaPhone(mpesaPhoneOverride??mpesaPhone):'';
+    if(method==='mpesa'&&!normalizedMpesaPhone){setMpesaPhoneModalOpen(true);toast.error("Enter the customer's Kenyan mobile number for the M-Pesa prompt");return;}
     checkoutLockRef.current = true;
     setCheckingOut(true);
 
@@ -508,10 +522,9 @@ export default function POSPage() {
     try {
       let data:any;
       if(method==='mpesa'){
-        if(!/^\+?(?:254|0)[17]\d{8}$/.test(mpesaPhone))throw new Error('Enter a valid M-Pesa phone number');
         if(!Number.isInteger(salePayload.payment?.amount))throw new Error('M-Pesa requires a whole-shilling total. Use another payment method for this sale.');
         if(pendingMpesa.current&&pendingMpesa.current.requestId!==salePayload.requestId)throw new Error('Resolve the previous M-Pesa payment before changing this cart');
-        if(!pendingMpesa.current){const response=await mpesaApi.initiateSTK({phone:mpesaPhone,amount:salePayload.payment!.amount,purpose:'sale',sale:salePayload});pendingMpesa.current={id:response.data.checkoutRequestId,requestId:salePayload.requestId};try{if(queueKey)localStorage.setItem(`${queueKey}:mpesa`,JSON.stringify({...pendingMpesa.current,cart,phone:mpesaPhone}));}catch{toast.warning('Keep this page open until payment is resolved; checkout could not be saved locally');}}
+        if(!pendingMpesa.current){const response=await mpesaApi.initiateSTK({phone:normalizedMpesaPhone,amount:salePayload.payment!.amount,purpose:'sale',sale:salePayload});pendingMpesa.current={id:response.data.checkoutRequestId,requestId:salePayload.requestId};try{if(queueKey)localStorage.setItem(`${queueKey}:mpesa`,JSON.stringify({...pendingMpesa.current,cart,phone:normalizedMpesaPhone}));}catch{toast.warning('Keep this page open until payment is resolved; checkout could not be saved locally');}}
         toast.info('Confirm the M-Pesa request on your phone. Waiting for verified payment.');
         let documentId:number|undefined;
         for(let attempt=0;attempt<45;attempt++){
@@ -523,7 +536,7 @@ export default function POSPage() {
         }
         if(!documentId)throw new Error('Payment is still pending. Retry this unchanged cart to check the same payment request.');
         data=(await salesDocumentsApi.getOne(documentId)).data;
-        pendingMpesa.current=null;if(queueKey)localStorage.removeItem(`${queueKey}:mpesa`);showDone();
+        pendingMpesa.current=null;if(queueKey)localStorage.removeItem(`${queueKey}:mpesa`);setMpesaPhone('');showDone();
       }else data=(await salesDocumentsApi.create(salePayload)).data;
       setReceiptData({
         saleId: data.sale_id || data.saleId || data.id,
@@ -575,7 +588,7 @@ export default function POSPage() {
 
       <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-gray-200 bg-white px-4 py-3 shadow-sm sm:mx-5">
         <div className="flex flex-wrap items-center gap-3"><label className="text-sm font-semibold">Location<select aria-label="POS business location" value={locationId} disabled={!!cart.length || syncing || !!pendingSales.length} onChange={event=>{setLocationId(event.target.value);if(user)localStorage.setItem(`pos_last_location:${user.business_id}:${user.id}`,event.target.value);}} className="ml-3 border border-gray-300 bg-white px-3 py-2 text-sm font-normal"><option value="">Choose location</option>{locations.map(location=><option key={location.id} value={location.id}>{location.name}</option>)}</select></label>{posSettings.enableTransactionDate&&<input aria-label="Transaction date" type="date" value={transactionDate} max={todayISO()} onChange={event=>setTransactionDate(event.target.value)} className="border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800"/>}<span className={`rounded-md px-3 py-2 text-xs font-medium ${shift?'bg-gray-100 text-gray-700':'bg-amber-50 text-amber-800'}`}>{shift?`Shift open · Float KSh ${Number(shift.opening_float).toLocaleString()}${shiftCloseTime(shift)?` · closes at ${shiftCloseTime(shift)}`:''}`:'No shift open'}</span></div>
-        <div className="flex flex-wrap items-center gap-2">{cart.length>0&&<input aria-label="M-Pesa phone number" type="tel" placeholder="M-Pesa phone 07XXXXXXXX" value={mpesaPhone} onChange={event=>setMpesaPhone(event.target.value)} className="w-52 border border-gray-300 bg-white px-3 py-2 text-sm"/>}<button onClick={()=>setShiftModalOpen(true)} className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50">{shift?'Close shift':'Open shift'}</button><button onClick={()=>setPaymentPickerOpen(true)} disabled={!cart.length||!shift} className="rounded-md bg-[#354f43] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#496456] disabled:opacity-50">{supermarketCheckout?'Checkout':'Point of Sale'}</button></div>
+        <div className="flex flex-wrap items-center gap-2"><button onClick={()=>setShiftModalOpen(true)} className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50">{shift?'Close shift':'Open shift'}</button><button onClick={()=>setPaymentPickerOpen(true)} disabled={!cart.length||!shift} className="rounded-md bg-[#354f43] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#496456] disabled:opacity-50">{supermarketCheckout?'Checkout':'Point of Sale'}</button></div>
       </div>
 
       {!shiftStatusChecked && (
@@ -718,14 +731,13 @@ export default function POSPage() {
                 <CreditCard className="w-4 h-4" /> Card
               </button>
               <button
-                onClick={() => checkout('mpesa')}
+                onClick={requestMpesaCheckout}
                 disabled={checkingOut || !cart.length}
                 className="flex items-center justify-center gap-2 bg-green-800 hover:bg-green-900 disabled:opacity-50 text-white text-sm font-medium py-2.5 rounded-sm"
               >
                 <Smartphone className="w-4 h-4" /> M-Pesa
               </button>
             </div>
-            <label className="block text-xs text-gray-600">M-Pesa phone number<input type="tel" placeholder="07XXXXXXXX" value={mpesaPhone} onChange={event=>setMpesaPhone(event.target.value)} disabled={checkingOut} className="mt-1 w-full border rounded-sm px-3 py-2 text-sm"/></label>
             {!posSettings.disableCreditSaleButton && <button
               onClick={() => setCreditModalOpen(true)}
               disabled={checkingOut || !cart.length}
@@ -859,7 +871,41 @@ export default function POSPage() {
       </div>
 
       {/* -- Credit sale: customer picker ------------------- */}
-      {paymentPickerOpen && <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="payment-picker-title"><div className="w-full max-w-sm space-y-3 rounded-sm bg-white p-6"><div className="flex items-center justify-between"><h2 id="payment-picker-title" className="text-lg font-semibold">Pay &amp; Checkout</h2><button onClick={()=>setPaymentPickerOpen(false)} aria-label="Close payment methods"><X className="h-4 w-4 text-gray-500"/></button></div><p className="text-sm text-gray-600">Amount due: <strong>KSh {subtotal.toLocaleString()}</strong></p>{supermarketCheckout&&<div className="rounded-sm bg-gray-50 p-3"><label className="block text-sm font-medium">Cash received<input aria-label="Cash received from customer" inputMode="decimal" type="number" min={subtotal} step="0.01" value={cashReceived} onChange={event=>setCashReceived(event.target.value)} className="mt-1 w-full rounded-sm border bg-white px-3 py-2 text-base"/></label><p className="mt-2 flex justify-between text-sm"><span>Change due</span><strong>KSh {Math.max(0,Number(cashReceived||0)-subtotal).toLocaleString()}</strong></p></div>}<button onClick={()=>{if(supermarketCheckout&&Number(cashReceived)<subtotal){toast.error('Cash received must cover the amount due');return;}setPaymentPickerOpen(false);void checkout('cash');}} disabled={!cart.length||checkingOut} className="w-full rounded-sm bg-green-600 py-2.5 text-sm font-medium text-white disabled:opacity-50">Cash{supermarketCheckout&&Number(cashReceived)>subtotal?` · give KSh ${(Number(cashReceived)-subtotal).toLocaleString()} change`:''}</button><button onClick={()=>{setPaymentPickerOpen(false);setCardReference('');setCardModalOpen(true);}} disabled={!cart.length||checkingOut} className="w-full rounded-sm bg-slate-700 py-2.5 text-sm font-medium text-white disabled:opacity-50">Card</button><button onClick={()=>{setPaymentPickerOpen(false);void checkout('mpesa');}} disabled={!cart.length||checkingOut} className="w-full rounded-sm bg-green-800 py-2.5 text-sm font-medium text-white disabled:opacity-50">M-Pesa</button>{!posSettings.disableCreditSaleButton&&<button onClick={()=>{setPaymentPickerOpen(false);setCreditModalOpen(true);}} disabled={!cart.length||checkingOut} className="w-full rounded-sm bg-amber-600 py-2.5 text-sm font-medium text-white disabled:opacity-50">Credit / Tab</button>}<button onClick={()=>setPaymentPickerOpen(false)} className="w-full rounded-sm border py-2 text-sm">Cancel</button></div></div>}
+      {paymentPickerOpen && (
+        <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="payment-picker-title">
+          <div className="w-full max-w-sm space-y-3 rounded-sm bg-white p-6">
+            <div className="flex items-center justify-between">
+              <h2 id="payment-picker-title" className="text-lg font-semibold">Pay &amp; Checkout</h2>
+              <button onClick={()=>setPaymentPickerOpen(false)} aria-label="Close payment methods"><X className="h-4 w-4 text-gray-500"/></button>
+            </div>
+            <p className="text-sm text-gray-600">Amount due: <strong>KSh {subtotal.toLocaleString()}</strong></p>
+            {supermarketCheckout&&<div className="rounded-sm bg-gray-50 p-3"><label className="block text-sm font-medium">Cash received<input aria-label="Cash received from customer" inputMode="decimal" type="number" min={subtotal} step="0.01" value={cashReceived} onChange={event=>setCashReceived(event.target.value)} className="mt-1 w-full rounded-sm border bg-white px-3 py-2 text-base"/></label><p className="mt-2 flex justify-between text-sm"><span>Change due</span><strong>KSh {Math.max(0,Number(cashReceived||0)-subtotal).toLocaleString()}</strong></p></div>}
+            <button onClick={()=>{if(supermarketCheckout&&Number(cashReceived)<subtotal){toast.error('Cash received must cover the amount due');return;}setPaymentPickerOpen(false);void checkout('cash');}} disabled={!cart.length||checkingOut} className="w-full rounded-sm bg-green-600 py-2.5 text-sm font-medium text-white disabled:opacity-50">Cash{supermarketCheckout&&Number(cashReceived)>subtotal?` · give KSh ${(Number(cashReceived)-subtotal).toLocaleString()} change`:''}</button>
+            <button onClick={()=>{setPaymentPickerOpen(false);setCardReference('');setCardModalOpen(true);}} disabled={!cart.length||checkingOut} className="w-full rounded-sm bg-slate-700 py-2.5 text-sm font-medium text-white disabled:opacity-50">Card</button>
+            <button onClick={()=>{setPaymentPickerOpen(false);requestMpesaCheckout();}} disabled={!cart.length||checkingOut} className="w-full rounded-sm bg-green-800 py-2.5 text-sm font-medium text-white disabled:opacity-50">M-Pesa</button>
+            {!posSettings.disableCreditSaleButton&&<button onClick={()=>{setPaymentPickerOpen(false);setCreditModalOpen(true);}} disabled={!cart.length||checkingOut} className="w-full rounded-sm bg-amber-600 py-2.5 text-sm font-medium text-white disabled:opacity-50">Credit / Tab</button>}
+            <button onClick={()=>setPaymentPickerOpen(false)} className="w-full rounded-sm border py-2 text-sm">Cancel</button>
+          </div>
+        </div>
+      )}
+      {mpesaPhoneModalOpen&&(
+        <div className="fixed inset-0 z-[79] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="mpesa-phone-title">
+          <form onSubmit={event=>{event.preventDefault();const normalized=normalizeMpesaPhone(mpesaPhone);if(!normalized){toast.error('Enter a valid Kenyan mobile number, such as 0712 345 678');return;}setMpesaPhone(normalized);setMpesaPhoneModalOpen(false);void checkout('mpesa',undefined,undefined,undefined,normalized);}} className="w-full max-w-md space-y-4 rounded-sm bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4">
+              <div><h2 id="mpesa-phone-title" className="text-lg font-semibold">M-Pesa payment</h2><p className="mt-1 text-sm text-gray-600">Enter the customer's phone number to send a payment prompt for KSh {subtotal.toLocaleString()}.</p></div>
+              <button type="button" onClick={()=>setMpesaPhoneModalOpen(false)} aria-label="Close M-Pesa phone entry"><X className="h-4 w-4 text-gray-500"/></button>
+            </div>
+            <label className="block text-sm font-medium text-gray-700">Customer's M-Pesa phone number
+              <input autoFocus required aria-label="Customer's M-Pesa phone number" type="tel" inputMode="tel" autoComplete="tel" placeholder="07XX XXX XXX or +2547XX XXX XXX" value={mpesaPhone} onChange={event=>setMpesaPhone(event.target.value)} className="mt-1 w-full rounded-sm border border-gray-300 px-3 py-2 text-base"/>
+            </label>
+            <p className="text-xs text-gray-500">The number can start with 07, 01, 254, or +254.</p>
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={()=>setMpesaPhoneModalOpen(false)} className="rounded-sm border px-4 py-2 text-sm">Cancel</button>
+              <button type="submit" disabled={checkingOut||!cart.length} className="rounded-sm bg-green-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{checkingOut?'Sending prompt…':'Send M-Pesa prompt'}</button>
+            </div>
+          </form>
+        </div>
+      )}
       {multiPayOpen&&<div className="fixed inset-0 z-[76] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="multi-pay-title"><section className="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-[#d4e9ff] shadow-2xl"><header className="flex items-center justify-between border-b border-blue-200 px-6 py-4"><div><h2 id="multi-pay-title" className="text-xl font-semibold">Multiple payment</h2><p className="mt-1 text-sm text-slate-600">Split the sale across cash and card. Card payments should already be approved on your terminal.</p></div><button onClick={()=>setMultiPayOpen(false)} aria-label="Close multiple payment" className="p-2"><X/></button></header><div className="grid gap-5 p-5 md:grid-cols-[1fr_230px]"><div className="space-y-4">{paymentRows.map((row,index)=><div key={index} className="grid gap-3 rounded-lg bg-white/55 p-4 sm:grid-cols-[1fr_1fr_1.2fr_auto]"><label className="text-sm font-semibold">Amount<input type="number" min="0.01" step="0.01" value={row.amount} onChange={e=>setPaymentRows(rows=>rows.map((item,i)=>i===index?{...item,amount:e.target.value}:item))} className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"/></label><label className="text-sm font-semibold">Payment method<select value={row.method} onChange={e=>setPaymentRows(rows=>rows.map((item,i)=>i===index?{...item,method:e.target.value as 'cash'|'card'}:item))} className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"><option value="cash">Cash</option><option value="card">Card</option></select></label><label className="text-sm font-semibold">Terminal reference <span className="font-normal text-slate-500">(card only)</span><input value={row.referenceNo} onChange={e=>setPaymentRows(rows=>rows.map((item,i)=>i===index?{...item,referenceNo:e.target.value}:item))} disabled={row.method!=='card'} placeholder="Authorization reference" className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal disabled:bg-slate-100"/></label><button type="button" disabled={paymentRows.length===1} onClick={()=>setPaymentRows(rows=>rows.filter((_,i)=>i!==index))} className="self-end px-3 py-2 text-rose-700 disabled:opacity-30">Remove</button></div>)}<button onClick={addPaymentRow} className="w-full rounded-lg bg-rose-700 px-4 py-3 text-sm font-semibold text-white">Add payment row</button><p className="text-xs text-slate-600">Payment accounts are taken from your accounting settings. Do not enter card numbers or security codes here.</p></div><aside className="h-fit rounded-lg bg-amber-600 p-5 text-white"><p className="text-sm font-semibold">Total payable</p><p className="mt-1 text-2xl font-bold">KSh {subtotal.toLocaleString()}</p><hr className="my-4 border-amber-800/50"/><p className="text-sm font-semibold">Total paying</p><p className="text-xl font-bold">KSh {paymentRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0).toLocaleString()}</p><p className="mt-3 text-sm font-semibold">Remaining</p><p className="text-lg font-bold">KSh {Math.max(0,subtotal-paymentRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0)).toLocaleString()}</p></aside></div><footer className="flex justify-end gap-3 border-t border-blue-200 px-5 py-4"><button onClick={()=>setMultiPayOpen(false)} className="rounded-lg border border-blue-300 px-5 py-2.5">Close</button><button onClick={finalizeMultiplePay} disabled={checkingOut||!shift} className="rounded-lg bg-rose-700 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{checkingOut?'Processing…':'Finalize payment'}</button></footer></section></div>}
       {cardModalOpen&&<div className="fixed inset-0 z-[77] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="card-payment-title"><section className="w-full max-w-2xl rounded-xl bg-[#d4e9ff] shadow-2xl"><header className="flex items-center justify-between border-b border-blue-200 px-6 py-4"><h2 id="card-payment-title" className="text-xl font-semibold">Card transaction details</h2><button onClick={()=>setCardModalOpen(false)} aria-label="Close card payment"><X/></button></header><div className="grid gap-4 p-6 sm:grid-cols-2"><label className="text-sm font-semibold">Amount<input readOnly value={`KSh ${subtotal.toLocaleString()}`} className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"/></label><label className="text-sm font-semibold">Card type<select value={cardBrand} onChange={e=>setCardBrand(e.target.value)} className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"><option>Visa</option><option>Mastercard</option><option>American Express</option><option>Other</option></select></label><label className="text-sm font-semibold sm:col-span-2">Card transaction reference<input autoFocus required value={cardReference} onChange={e=>setCardReference(e.target.value)} placeholder="Enter the approval code from your card terminal" className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"/></label><p className="text-xs text-slate-600 sm:col-span-2">Take payment on your card terminal first, then enter its approval reference. This screen never asks for or stores a card number or security code.</p></div><footer className="flex justify-end gap-3 border-t border-blue-200 px-6 py-4"><button onClick={()=>setCardModalOpen(false)} className="rounded-lg border border-blue-300 px-5 py-2.5">Close</button><button onClick={()=>{if(!cardReference.trim()){toast.error('Enter the terminal approval reference');return;}const reference=`${cardBrand}: ${cardReference.trim()}`;setCardModalOpen(false);void checkout('bank',undefined,[{method:'card',amount:subtotal,referenceNo:reference}],'Card');}} disabled={checkingOut||!cart.length||!shift} className="rounded-lg bg-rose-700 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{checkingOut?'Processing…':'Finalize payment'}</button></footer></section></div>}
       {recentOpen&&<div className="fixed inset-0 z-[78] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="recent-transactions-title"><section className="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-[#d4e9ff] shadow-2xl"><header className="flex items-center justify-between border-b border-blue-200 px-6 py-4"><div><h2 id="recent-transactions-title" className="text-xl font-semibold">Recent transactions</h2><p className="mt-1 text-sm text-slate-600">Latest sales for the selected location.</p></div><button onClick={()=>setRecentOpen(false)} aria-label="Close recent transactions"><X/></button></header>{recentLoading?<p className="p-8 text-center">Loading recent transactions…</p>:<div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-blue-200"><tr>{['Sale','Customer','Cashier','Payment','When','Total','Items'].map(label=><th key={label} className="px-4 py-3">{label}</th>)}</tr></thead><tbody>{recentSales.map(sale=><tr key={sale.id} className="border-b border-blue-100"><td className="px-4 py-3 font-semibold">{sale.id}</td><td className="px-4 py-3">{sale.customer_name||'Walk-in customer'}</td><td className="px-4 py-3">{sale.created_by_name||'—'}</td><td className="px-4 py-3 capitalize">{sale.payment_method||'—'}</td><td className="px-4 py-3 whitespace-nowrap">{new Date(sale.created_at).toLocaleString()}</td><td className="px-4 py-3 font-semibold">KSh {Number(sale.total).toLocaleString()}</td><td className="px-4 py-3">{sale.items?.reduce((sum:number,item:any)=>sum+Number(item.quantity),0)||0}</td></tr>)}</tbody></table>{!recentSales.length&&<p className="p-8 text-center text-slate-600">No sales found yet.</p>}</div>}<footer className="flex justify-between gap-3 border-t border-blue-200 px-5 py-4"><Link href="/sales" onClick={()=>setRecentOpen(false)} className="text-indigo-800 underline">Open sales history</Link><button onClick={()=>void openRecentTransactions()} className="rounded-lg border border-blue-300 px-4 py-2">Refresh</button></footer></section></div>}

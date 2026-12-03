@@ -23,3 +23,11 @@ test('M-Pesa rejects absent configuration without making a network call',()=>{
   delete process.env.MPESA_CONSUMER_KEY;
   assert.throws(()=>require('../src/services/mpesa').configuration(),error=>error.status===503);
 });
+test('M-Pesa normalizes Kenyan mobile numbers and rejects invalid values',()=>{
+  const {normalizeKenyanPhone}=require('../src/services/mpesa');
+  assert.equal(normalizeKenyanPhone('0712 345 678'),'254712345678');
+  assert.equal(normalizeKenyanPhone('+254 112-345-678'),'254112345678');
+  assert.equal(normalizeKenyanPhone('254712345678'),'254712345678');
+  assert.equal(normalizeKenyanPhone('0712 345 67'),null);
+  assert.equal(normalizeKenyanPhone('+255712345678'),null);
+});

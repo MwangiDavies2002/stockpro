@@ -18,8 +18,8 @@ async function settleVerified(payment){
   return document.id;
 }
 async function stkPush(req,res,next){try{
-  const phone=String(req.body.phone||'').replace(/^\+/, '').replace(/^0/,'254'),amount=Number(req.body.amount);
-  if(!/^254[17]\d{8}$/.test(phone)||!Number.isInteger(amount)||amount<1)fail('A valid Kenyan phone number and positive whole amount are required');
+  const phone=provider.normalizeKenyanPhone(req.body.phone),amount=Number(req.body.amount);
+  if(!phone||!Number.isInteger(amount)||amount<1)fail('A valid Kenyan phone number and positive whole amount are required');
   const businessId=getBusinessId(req),purpose=req.body.purpose||'sale',referenceId=Number(req.body.referenceId)||null;
   if(!['sale','subscription'].includes(purpose))fail('Invalid payment purpose');
   if(referenceId){const table=purpose==='subscription'?'subscriptions':'sales_documents';const{rows}=await query(`SELECT * FROM ${table} WHERE id=? AND business_id=?`,[referenceId,businessId]);if(!rows.length)fail('Payment reference does not belong to your shop');}

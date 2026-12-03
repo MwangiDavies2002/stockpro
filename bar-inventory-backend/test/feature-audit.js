@@ -116,7 +116,7 @@ async function main() {
     });
   }
   await check('Inventory blank-category create/edit, stock movements and delete', async () => {
-    product = await ok('POST', '/inventory', { name: 'Audit product', category: '', unit: 'Pieces', locationId, stock: 100, threshold: 0, cost: 10, price: 20, sku: 'AUDIT-PART' }, 201);
+    product = await ok('POST', '/inventory', { name: 'Audit product', category: '', unit: 'Pieces', locationId, stock: 100, threshold: 0, cost: 10, price: 20, sku: 'AUDITPT1' }, 201);
     assert.equal(product.category, '');
     product = await ok('PUT', `/inventory/${product.id}`, { name: 'Audit product edited', category: '', unit: 'Pieces', locationId, stock: 100, threshold: 0, cost: 10, price: 20 });
     await ok('PATCH', `/inventory/${product.id}/restock`, { quantity: 5 });
@@ -142,7 +142,7 @@ async function main() {
     const duplicate = await ok('POST', '/inventory/import', { items: rows, requestId: 'audit-new-attempt' }, 201);
     assert.equal(duplicate.createdCount, 0);
     assert.equal(duplicate.skippedCount, rows.length);
-    const { rows: blankRows } = await database.query("SELECT COUNT(*) count FROM inventory_items WHERE business_id=1 AND category='' AND sku<>'AUDIT-PART'");
+    const { rows: blankRows } = await database.query("SELECT COUNT(*) count FROM inventory_items WHERE business_id=1 AND category='' AND sku<>'AUDITPT1'");
     assert.equal(Number(blankRows[0].count), rows.filter(row => !row.category).length);
     checks.push({ name: 'Excel import observed counts', status: 'pass', details: { attempted: rows.length, created: result.createdCount, rejected: result.errorCount, blankCategoryRows: rows.filter(row => !row.category).length, firstErrors: result.errors.slice(0, 3) } });
     assert.equal(result.createdCount, rows.length); assert.equal(result.errorCount, 0);

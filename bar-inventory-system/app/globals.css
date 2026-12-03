@@ -145,6 +145,10 @@ input, select, textarea { background-color: #fff; }
 .app-sidebar .sidebar-collapse-toggle:hover { background-color: rgb(var(--theme-100)) !important; }
 .app-sidebar .bg-white:not(.sidebar-collapse-toggle) { background-color: rgb(var(--theme-50)) !important; color: rgb(var(--theme-700)) !important; }
 .app-sidebar .bg-white:not(.sidebar-collapse-toggle) .text-gray-500, .app-sidebar .bg-white:not(.sidebar-collapse-toggle) .text-gray-600, .app-sidebar .bg-white:not(.sidebar-collapse-toggle) .text-gray-700 { color: rgb(var(--theme-700)) !important; }
+.app-sidebar .sidebar-menu-popover { background-color: rgb(var(--theme-50)) !important; border-color: rgb(var(--theme-300)) !important; color: rgb(var(--theme-700)) !important; }
+.app-sidebar .sidebar-menu-popover .text-gray-500, .app-sidebar .sidebar-menu-popover .text-gray-600, .app-sidebar .sidebar-menu-popover .text-gray-700, .app-sidebar .sidebar-menu-popover .text-gray-900 { color: rgb(var(--theme-700)) !important; }
+.app-sidebar .sidebar-menu-popover button:hover { background-color: rgb(var(--theme-700)) !important; color: var(--theme-on-700) !important; }
+.app-sidebar .sidebar-menu-popover button:hover .text-gray-500, .app-sidebar .sidebar-menu-popover button:hover .text-gray-600, .app-sidebar .sidebar-menu-popover button:hover .text-gray-700, .app-sidebar .sidebar-menu-popover button:hover .text-gray-900 { color: var(--theme-on-700) !important; }
 .app-sidebar [class~="bg-brand/10"] { background-color: rgb(var(--theme-700)) !important; color: var(--theme-on-700) !important; }
 .app-sidebar button:hover:not([class~="bg-brand/10"]), .app-sidebar a:hover:not([class~="bg-brand/10"]) { background-color: rgb(var(--theme-700)); color: var(--theme-on-700); }
 .app-sidebar .bg-white:not(.sidebar-collapse-toggle) a:hover:not([class~="bg-brand/10"]) { background-color: rgb(var(--theme-100)) !important; color: rgb(var(--theme-700)) !important; }
@@ -261,6 +265,27 @@ html[data-theme-mode="dark"] .loading-sheet p {
 }
 html[data-theme-mode="dark"] .skeleton-line {
   background-color: #3a414d;
+}
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover {
+  background-color: #20242c !important;
+  border-color: #3a414d !important;
+  color: #e5e7eb !important;
+}
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover .text-gray-500,
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover .text-gray-600,
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover .text-gray-700,
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover .text-gray-900 {
+  color: #d1d5db !important;
+}
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover button:hover {
+  background-color: rgb(var(--theme-700)) !important;
+  color: var(--theme-on-700) !important;
+}
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover button:hover .text-gray-500,
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover button:hover .text-gray-600,
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover button:hover .text-gray-700,
+html[data-theme-mode="dark"] .app-sidebar .sidebar-menu-popover button:hover .text-gray-900 {
+  color: var(--theme-on-700) !important;
 }
 
 /* Keep framed panels and unstyled controls rounded across every screen. */
