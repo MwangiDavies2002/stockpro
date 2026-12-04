@@ -1,7 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 process.env.ETIMS_ENCRYPTION_KEY='ab'.repeat(32);
-const {encrypt,decrypt}=require('../src/utils/secrets');
+process.env.MPESA_ENCRYPTION_KEY='cd'.repeat(32);
+const {encrypt,decrypt,encryptMpesa,decryptMpesa}=require('../src/utils/secrets');
 const {buildPayload}=require('../src/services/etims');
 test('KRA payload reconciles inclusive totals, discounts and payment method',()=>{
   const settings={etims_initialized:1,etims_password_encrypted:encrypt('test-only-key'),kra_pin:'P000000000A',etims_branch_id:'00',name:'Audit'};
@@ -19,9 +20,47 @@ test('Integration secrets round-trip encrypted and detect tampering',()=>{
   const value=encrypt('test-only-secret');assert.ok(!value.includes('test-only-secret'));assert.equal(decrypt(value),'test-only-secret');
   const parts=value.split(':');parts[3]=Buffer.alloc(16).toString('base64');assert.throws(()=>decrypt(parts.join(':')));
 });
-test('M-Pesa rejects absent configuration without making a network call',()=>{
+test('M-Pesa credentials are encrypted and bound to their business',()=>{
+  const secret='business-only-mpesa-secret',encrypted=encryptMpesa(secret,17);
+  assert.ok(encrypted.startsWith('enc:v2:'));
+  assert.ok(!encrypted.includes(secret));
+  assert.equal(decryptMpesa(encrypted,17),secret);
+  assert.throws(()=>decryptMpesa(encrypted,18));
+});
+test('Production M-Pesa encryption requires a stable deployment key',()=>{
+  const previousEnvironment=process.env.NODE_ENV,previousKey=process.env.MPESA_ENCRYPTION_KEY;
+  process.env.NODE_ENV='production';delete process.env.MPESA_ENCRYPTION_KEY;
+  try{assert.throws(()=>encryptMpesa('credential',17),/MPESA_ENCRYPTION_KEY must be configured/);}
+  finally{if(previousEnvironment===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=previousEnvironment;if(previousKey===undefined)delete process.env.MPESA_ENCRYPTION_KEY;else process.env.MPESA_ENCRYPTION_KEY=previousKey;}
+});
+test('M-Pesa cannot fall back to former shared environment credentials',()=>{
+  const provider=require('../src/services/mpesa');
+  process.env.MPESA_CONSUMER_KEY='old-shared-key';
+  process.env.MPESA_CONSUMER_SECRET='old-shared-secret';
+  assert.throws(()=>provider.credentialsFromRow(null,17),error=>error.status===503);
   delete process.env.MPESA_CONSUMER_KEY;
-  assert.throws(()=>require('../src/services/mpesa').configuration(),error=>error.status===503);
+  delete process.env.MPESA_CONSUMER_SECRET;
+});
+test('M-Pesa callback URLs must use HTTPS in production',()=>{
+  const provider=require('../src/services/mpesa');
+  const previousEnvironment=process.env.NODE_ENV,previousCallback=process.env.MPESA_CALLBACK_URL;
+  process.env.NODE_ENV='production';process.env.MPESA_CALLBACK_URL='http://payments.example.test/api/mpesa/callback';
+  try{
+    assert.throws(()=>provider.getCallbackUrl(),/must use HTTPS/);
+    process.env.MPESA_CALLBACK_URL='https://payments.example.test/api/mpesa/callback';
+    assert.equal(provider.getCallbackUrl(),'https://payments.example.test/api/mpesa/callback');
+  }finally{if(previousEnvironment===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=previousEnvironment;if(previousCallback===undefined)delete process.env.MPESA_CALLBACK_URL;else process.env.MPESA_CALLBACK_URL=previousCallback;}
+});
+test('M-Pesa configuration responses reveal status only, never encrypted credentials',()=>{
+  const {publicConfig}=require('../src/controllers/mpesaConfigController');
+  const response=publicConfig({
+    consumer_key_encrypted:'encrypted-key',consumer_secret_encrypted:'encrypted-secret',
+    shortcode_encrypted:'encrypted-shortcode',passkey_encrypted:'encrypted-passkey',
+    environment:'sandbox',enabled:1,
+  });
+  assert.equal(response.enabled,true);
+  assert.equal(response.consumerKeyConfigured,true);
+  assert.equal(JSON.stringify(response).includes('encrypted-'),false);
 });
 test('M-Pesa normalizes Kenyan mobile numbers and rejects invalid values',()=>{
   const {normalizeKenyanPhone}=require('../src/services/mpesa');

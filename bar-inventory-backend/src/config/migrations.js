@@ -168,6 +168,9 @@ async function migrate(connection) {
     const [after]=await q('SHOW INDEX FROM users');
     if(!after.some(row=>row.Key_name==='uq_users_business_email'))await q('ALTER TABLE users ADD UNIQUE KEY uq_users_business_email(business_id,email)');
   });
+  await step('036-mpesa-business-credentials',async()=>{
+    await q("CREATE TABLE IF NOT EXISTS mpesa_integration_configs (business_id INT PRIMARY KEY,consumer_key_encrypted TEXT NULL,consumer_secret_encrypted TEXT NULL,shortcode_encrypted TEXT NULL,passkey_encrypted TEXT NULL,environment VARCHAR(20) NOT NULL DEFAULT 'sandbox',enabled TINYINT(1) NOT NULL DEFAULT 0,updated_by INT NULL,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  });
 
 }
 module.exports = { migrate };

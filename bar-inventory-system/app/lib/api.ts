@@ -165,6 +165,10 @@ const reportsApi = {
  * M-Pesa related API helpers
  */
 const mpesaApi = {
+  getConfig: () => api.get('/mpesa/config'),
+  updateConfig: (data: { enabled: boolean; environment: 'sandbox'|'production'; consumerKey: string; consumerSecret: string; shortcode: string; passkey: string }) =>
+    api.put('/mpesa/config', data),
+  deleteConfig: () => api.delete('/mpesa/config'),
   getPayments: (params?: { period?: string }) =>
     api.get('/mpesa/payments', { params }),
   getGroups: () => api.get('/mpesa/groups'),

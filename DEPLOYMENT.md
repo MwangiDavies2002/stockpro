@@ -79,7 +79,9 @@ Inbound messages are signature-verified, queued for retry, and deduplicated by W
 
 ## Production check
 
-For optional integrations, Safaricom credentials and callback URL belong in the backend environment (see `.env.example`). KRA PIN, mode, API URL, device/branch, numbering and product codes are configured under Business Settings → eTIMS; hosted installations also need `ETIMS_ENCRYPTION_KEY` in the backend environment. `node bar-inventory-backend/check-integration-config.js` reports only whether these values are configured, never their contents.
+For M-Pesa, configure each business's Consumer Key, Consumer Secret, shortcode, passkey and sandbox/production mode under Business Settings → M-Pesa. Credentials are encrypted per business with AES-256-GCM and are never returned by the settings API. Set a separate stable 64-character hexadecimal `MPESA_ENCRYPTION_KEY` in the backend deployment secret manager; do not rely on the generated local key file in an ephemeral deployment. Set `MPESA_CALLBACK_URL` to the public HTTPS backend callback URL. The former shared `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY` and `MPESA_ENV` variables are no longer used; businesses without their own enabled configuration cannot initiate payments. Resolve pending payments before changing or removing a business's credentials.
+
+KRA PIN, mode, API URL, device/branch, numbering and product codes are configured under Business Settings → eTIMS; hosted installations also need `ETIMS_ENCRYPTION_KEY` in the backend environment. `node bar-inventory-backend/check-integration-config.js` reports only whether these values are configured, never their contents.
 
 Administrators can use M-Pesa Payments to recover a verified payment whose sale posting was interrupted. This reuses the original receipt and request identifier. KRA jobs with an uncertain response remain blocked until acceptance is reconciled with KRA; an uncertain job must not be blindly resubmitted.
 
