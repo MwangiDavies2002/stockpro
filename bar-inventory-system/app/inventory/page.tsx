@@ -225,10 +225,10 @@ export default function InventoryPage() {
     } finally {setQuickSaving(false);}
   }
 
-  function openAdjustment(item: InventoryItem) {
+  function openAdjustment(item: InventoryItem, preset?: { quantity: number; reason: string }) {
     setAdjustmentItem(item);setAdjustmentAttempted(false);adjustmentRequest.current=crypto.randomUUID();
-    setAdjustmentQty(0);
-    setAdjustmentReason('');
+    setAdjustmentQty(preset?.quantity ?? 0);
+    setAdjustmentReason(preset?.reason ?? '');
   }
 
   async function confirmAdjustment() {
@@ -450,6 +450,7 @@ export default function InventoryPage() {
                 <StockHistory key={detailItem.id} id={detailItem.id} stock={detailItem.stock} />
                 <div className="flex flex-wrap gap-2 pt-2 border-t">
                   {isAdmin && <button type="button" onClick={() => { setDetailItem(null); openEdit(detailItem); }} className="px-4 py-2 rounded-sm bg-gray-900 text-white text-sm">Edit product</button>}
+                  {isAdmin && <button type="button" onClick={() => { setDetailItem(null); openAdjustment(detailItem, { quantity: 1, reason: 'Stock addition' }); }} className="px-4 py-2 rounded-sm bg-emerald-600 text-white text-sm hover:bg-emerald-700">Add stock</button>}
                   {canAct(access,'purchases','create') && <button type="button" onClick={() => { setDetailItem(null); handleRestock(detailItem); }} className="px-4 py-2 rounded-sm border border-emerald-600 text-emerald-700 text-sm">Receive purchase</button>}
                   {isAdmin && <button type="button" onClick={() => { setDetailItem(null); openAdjustment(detailItem); }} className="px-4 py-2 rounded-sm border border-amber-600 text-amber-700 text-sm">Adjust stock</button>}
                 </div>

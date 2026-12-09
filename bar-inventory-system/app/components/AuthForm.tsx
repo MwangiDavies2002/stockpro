@@ -46,7 +46,7 @@ export default function AuthForm() {
         const { data } = await authApi.login({ email: form.email, password: form.password });
         Cookies.set('token', data.token, { expires: 7 });
         toast.success('Welcome back!');
-        router.push(data.user?.access?.superadmin?'/superadmin':'/select-module');
+        router.push(data.user?.access?.superadmin?'/superadmin':'/');
       }
     } catch (err: any) {
       if(err.response?.data?.requiresBusinessSelection){setBusinesses(err.response.data.businesses||[]);return;}
@@ -63,7 +63,7 @@ export default function AuthForm() {
 
   async function chooseBusiness(businessId:number){
     setLoading(true);
-    try{const {data}=await authApi.login({email:form.email,password:form.password,businessId});Cookies.set('token',data.token,{expires:7});router.push(data.user?.access?.superadmin?'/superadmin':'/select-module');}
+    try{const {data}=await authApi.login({email:form.email,password:form.password,businessId});Cookies.set('token',data.token,{expires:7});router.push(data.user?.access?.superadmin?'/superadmin':'/');}
     catch(err:any){toast.error(err.response?.data?.message||'Could not sign in to that business');}
     finally{setLoading(false);}
   }

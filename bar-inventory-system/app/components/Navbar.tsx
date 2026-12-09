@@ -26,7 +26,7 @@ import {useAccess} from './AccessBoundary';
 import ThemePicker from './ThemePicker';
 import HelpAssistant from './HelpAssistant';
 import {useTheme} from './ThemeProvider';
-import {ACTIVE_MODULE_KEY,canVisit,pageModule} from '../lib/access';
+import {ACTIVE_MODULE_KEY,canVisit} from '../lib/access';
 import { authApi, treasuryApi, accountsApi } from '../lib/api';
 import { toast } from 'sonner';
 
@@ -42,16 +42,36 @@ function playPop() {
 
 const NAV_ITEMS = [
   {href:'/superadmin',label:'Superadmin',icon:Settings,adminOnly:false},
-  {label:'Administration',icon:Settings,adminOnly:true,subItems:[{href:'/api-center',label:'API Center',icon:Settings,adminOnly:true},{href:'/users',label:'Members',icon:Users},{href:'/roles',label:'Roles',icon:Users},{href:'/business/settings',label:'Business settings',icon:Settings},{href:'/locations',label:'Locations',icon:MapPin},{href:'/customers',label:'Customers',icon:Users2},{href:'/suppliers',label:'Suppliers',icon:ShoppingCart},{href:'/loyalty',label:'Loyalty Overview',icon:Award},{href:'/loyalty/rewards',label:'Loyalty Rewards',icon:Gift},{href:'/loyalty/history',label:'Loyalty History',icon:Receipt},{href:'/network',label:'StockPro Network',icon:Users2},{href:'/network/invite',label:'Invite to Network',icon:Users2},{href:'/subscription',label:'Packages',icon:CreditCard},{href:'/subscription/status',label:'Subscription Status',icon:CreditCard},{href:'/subscription/overview',label:'Subscription Overview',icon:CreditCard},{href:'/subscription/manage',label:'Subscription Requests',icon:CreditCard,adminOnly:true}]},
-  { href: '/',          label: 'Dashboard',  icon: LayoutDashboard, adminOnly: false },
-  { href: '/kiosk', label: 'Kiosk', icon: Store, adminOnly: false },
-  { href: '/crm', label: 'CRM', icon: ContactRound, adminOnly: false },
+  { href: '/',          label: 'Home',  icon: LayoutDashboard, adminOnly: false },
   {href:'/pos',               label:'POS',   icon:CreditCard,                       adminOnly:false},
-  {href:'/fleet',label:'Fleet Management',icon:Truck,adminOnly:false},
+  {href:'/kiosk', label: 'Kiosk', icon: Store, adminOnly: false },
   {href:'/supermarket',label:'Supermarket',icon:ShoppingCart,adminOnly:false},
+  {href:'/fleet',label:'Fleet',icon:Truck,adminOnly:false},
   {href:'/marketplace',label:'Marketplace',icon:Store,adminOnly:false},
+  { label: 'Sales A/R', icon: Receipt, adminOnly: false, subItems: [
+    { href: '/sales-ar/quotation', label: 'Quotations', icon: FileText },
+    { href: '/sales-ar/sales_order', label: 'Sales Orders', icon: ShoppingCart },
+    { href: '/sales-ar/proforma', label: 'Proformas', icon: Receipt },
+    { href: '/sales-ar/invoice', label: 'Invoices', icon: Receipt },
+    { href: '/sales-ar/credit_note', label: 'Credit Notes', icon: BookText },
+    { href: '/sales', label: 'Sales History', icon: Receipt },
+    { href: '/discounts', label: 'Discounts', icon: Tags },
+  ] },
+  { label: 'Purchases A/P', icon: ShoppingCart, adminOnly: false, subItems: [
+    { href: '/purchases/create', label: 'New Purchase', icon: Plus },
+    { href: '/purchases', label: 'Purchase History', icon: ShoppingCart },
+    { href: '/orders', label: 'Orders', icon: FileText },
+  ] },
+  { label: 'Business Partners', icon: Users2, adminOnly: false, subItems: [
+    { href: '/customers', label: 'Customers', icon: Users2 },
+    { href: '/suppliers', label: 'Suppliers', icon: ShoppingCart },
+    { href: '/loyalty', label: 'Loyalty Overview', icon: Award },
+    { href: '/loyalty/rewards', label: 'Loyalty Rewards', icon: Gift },
+    { href: '/loyalty/history', label: 'Loyalty History', icon: Receipt },
+  ] },
+  {href:'/crm', label: 'CRM', icon: ContactRound, adminOnly: false},
   { label: 'Inventory', icon: Package, adminOnly: false, subItems: [
-    { href: '/inventory', label: 'Inventory Management', icon: Package },
+    { href: '/inventory', label: 'Products List', icon: Package },
     {href:'/stock-transfers',label:'Stock transfers',icon:Package},
     {href:'/stock-adjustments',label:'Stock adjustments',icon:Package},
     { href: '/setup/units', label: 'Units', icon: Ruler, adminOnly: true },
@@ -59,33 +79,10 @@ const NAV_ITEMS = [
     { href: '/setup/brands', label: 'Brands', icon: Badge, adminOnly: true },
   ] },
   {href:'/expenses',label:'Expenses',icon:Receipt,adminOnly:false},
-  { href: '/purchases', label: 'Purchases', icon: ShoppingCart, adminOnly: true },
-  {
-    label: 'Sales A/R',
-    icon: Receipt,
-    adminOnly: false,
-    subItems: [
-      { href: '/sales-ar/quotation', label: 'Quotations', icon: FileText },
-      { href: '/sales-ar/sales_order', label: 'Sales Orders', icon: ShoppingCart },
-      { href: '/sales-ar/proforma', label: 'Proformas', icon: Receipt },
-      { href: '/sales-ar/invoice', label: 'Invoices', icon: Receipt },
-      { href: '/sales-ar/credit_note', label: 'Credit Notes', icon: BookText },
-      { href: '/discounts', label: 'Discounts', icon: Tags },
-    ]
-  },
-  { label: 'Reports', icon: BarChart3, adminOnly: false, subItems: [
-    { href: '/reports', label: 'Reports', icon: BarChart3 },
-    { href: '/insights', label: 'Business Insights', icon: TrendingUp },
-    { href: '/insights/actions', label: 'Insight Actions', icon: TrendingUp },
-    { href: '/notifications', label: 'Notifications', icon: Bell },
-    { href: '/staff-performance', label: 'Staff Performance', icon: TrendingUp, adminOnly: true },
-    { href: '/users', label: 'User Management', icon: Users, adminOnly: true },
+  { label: 'Treasury', icon: Wallet, adminOnly: true, subItems: [
+    { href: '/account/account', label: 'Treasury accounts', icon: Wallet },
+    { href: '/treasury/book', label: 'Treasury book', icon: BookText },
   ] },
-  { label:'Sales', icon:Receipt, adminOnly:false, subItems:[
-    {href:'/sales',label:'Sales History',icon:Receipt},
-    {href:'/payments',label:'M-Pesa Payments',icon:CreditCard,adminOnly:true},
-  ]},
-  { href: '/account/account',  label: 'Treasury',   icon: Wallet, adminOnly: true  },
   {
     label: 'Accounting',
     icon: BookOpen,
@@ -98,6 +95,27 @@ const NAV_ITEMS = [
       { href: '/accounts/settings',  label: 'Settings',  icon: Settings },
     ]
   },
+  { label: 'Reports', icon: BarChart3, adminOnly: false, subItems: [
+    { href: '/reports', label: 'Reports', icon: BarChart3 },
+    { href: '/insights', label: 'Business Insights', icon: TrendingUp },
+    { href: '/insights/actions', label: 'Insight Actions', icon: TrendingUp },
+    { href: '/notifications', label: 'Notifications', icon: Bell },
+    { href: '/staff-performance', label: 'Staff Performance', icon: TrendingUp, adminOnly: true },
+  ] },
+  { label: 'Administration', icon: Settings, adminOnly: true, subItems: [
+    {href:'/api-center',label:'API Center',icon:Settings},
+    {href:'/users',label:'Members',icon:Users},
+    {href:'/roles',label:'Roles',icon:Users},
+    {href:'/business/settings',label:'Business settings',icon:Settings},
+    {href:'/locations',label:'Locations',icon:MapPin},
+    {href:'/payments',label:'M-Pesa Payments',icon:CreditCard},
+    {href:'/network',label:'StockPro Network',icon:Users2},
+    {href:'/network/invite',label:'Invite to Network',icon:Users2},
+    {href:'/subscription',label:'Packages',icon:CreditCard},
+    {href:'/subscription/status',label:'Subscription Status',icon:CreditCard},
+    {href:'/subscription/overview',label:'Subscription Overview',icon:CreditCard},
+    {href:'/subscription/manage',label:'Subscription Requests',icon:CreditCard},
+  ]},
 ];
 
 interface NavbarProps {
@@ -167,9 +185,7 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
     toast.success('Logged out successfully');
   }
 
-  const activeModule=typeof window==='undefined'?null:sessionStorage.getItem(ACTIVE_MODULE_KEY);
-  const belongsToActiveModule=(href:string)=>!activeModule||pageModule(href)===activeModule||(activeModule==='pos'&&pageModule(href)==='purchases'&&canVisit(access,href));
-  const visibleItems = NAV_ITEMS.map(item=>item.subItems?{...item,subItems:item.subItems.filter(sub=>canVisit(access,sub.href)&&belongsToActiveModule(sub.href))}:item).filter(item=>item.subItems?item.subItems.length>0:canVisit(access,item.href||'')&&belongsToActiveModule(item.href||''));
+  const visibleItems = NAV_ITEMS.map(item=>item.subItems?{...item,subItems:item.subItems.filter(sub=>canVisit(access,sub.href))}:item).filter(item=>item.subItems?item.subItems.length>0:canVisit(access,item.href||''));
   return (
     <>
     <nav className={`app-sidebar bg-white border-b border-gray-200 sticky top-0 z-50 md:fixed md:left-0 md:h-screen md:border-r md:overflow-y-auto   ${collapsed ? 'md:w-16' : 'md:w-60'}`}>
@@ -206,14 +222,16 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
             {visibleItems.map((item) => {
               if (item.subItems) {
                 const isActive = item.subItems.some(sub => pathname === sub.href);
+                const isOpen = openMenu === item.label;
                 return (
-                  <div key={item.label} className="relative">
+                  <div key={item.label}>
                     <button
                       type="button"
-                      onClick={() => { if (collapsed) { setCollapsed(false); setOpenMenu(item.label); } else setOpenMenu(openMenu === item.label ? null : item.label); playPop(); }}
+                      onClick={() => { if (collapsed) { setCollapsed(false); setOpenMenu(item.label); } else setOpenMenu(isOpen ? null : item.label); playPop(); }}
                       title={collapsed ? item.label : undefined}
                       aria-label={collapsed ? item.label : undefined}
-                      className={`flex items-center rounded-sm text-sm font-medium transition-colors ${collapsed ? 'h-10 justify-center px-0' : 'gap-2 px-3 py-2'}
+                      aria-expanded={isOpen}
+                      className={`w-full flex items-center rounded-sm text-sm font-medium transition-colors ${collapsed ? 'h-10 justify-center px-0' : 'gap-2 px-3 py-2'}
                         ${isActive
                           ? 'bg-brand/10 text-brand'
                           : 'text-gray-600 hover:bg-brand/10 hover:text-brand'
@@ -221,24 +239,24 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
                     >
                       <item.icon className={collapsed ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'} />
                       {!collapsed && item.label}
-                      {!collapsed && <ChevronDown className="w-3 h-3" />}
+                      {!collapsed && <ChevronDown className={`w-3 h-3 ml-auto transition-transform ${isOpen ? 'rotate-180' : ''}`} />}
                     </button>
 
-                    {openMenu === item.label && (
-                      <div className={`sidebar-menu-popover bg-white border border-gray-200 rounded-sm py-1 z-50 ${collapsed ? 'shadow-lg' : 'mt-1 ml-3'}`}>
-                        {item.subItems.filter((sub: any) => canVisit(access,sub.href)).map((sub) => (
+                    {isOpen && !collapsed && (
+                      <div className="ml-4 space-y-0.5 border-l border-gray-200 pb-1 pl-2">
+                        {item.subItems.map((sub) => (
                           <Link
                             key={sub.href}
                             href={sub.href}
-                            onClick={() => { setOpenMenu(null); playPop(); }}
-                            className={`flex items-center gap-2 px-3 py-2 text-sm transition-colors
+                            onClick={playPop}
+                            className={`flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors
                               ${pathname === sub.href
                                 ? 'bg-brand/10 text-brand'
                                 : 'text-gray-600 hover:bg-brand/10 hover:text-brand'
                               }`}
                           >
-                            <sub.icon className="w-4 h-4" />
-                            {!collapsed && sub.label}
+                            <sub.icon className="w-3.5 h-3.5 shrink-0" />
+                            {sub.label}
                           </Link>
                         ))}
                       </div>
@@ -305,9 +323,6 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
                     <p className="text-xs font-medium text-gray-900">{currentUser?.name}</p>
                     <p className="text-xs text-gray-500">{currentUser?.role}</p>
                   </div>
-                  <button type="button" onClick={()=>{setUserMenuOpen(false);router.push('/select-module');}} className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                    <Package className="w-3 h-3" /> Change module
-                  </button>
                         <button
                           type="button"
                           onClick={handleLogout}
@@ -354,7 +369,7 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
                   </button>
                   {mobileOpenMenu === item.label && (
                     <div className="pl-9 space-y-1">
-                      {item.subItems.filter((sub: any) => canVisit(access,sub.href)).map((sub) => (
+                      {item.subItems.map((sub) => (
                         <Link
                           key={sub.href}
                           href={sub.href}
