@@ -152,6 +152,7 @@ async function startServer(startPort, attempts = 5) {
   shiftCloseTimer.unref();
   autoCloseShifts().catch(error=>console.error('Automatic shift closure failed:',error.message));
   require('./src/services/metaLeadIntegration').startMetaLeadWorker();
+  require('./src/services/crmDigest').startDailyDigestWorker();
 
   let port = startPort;
   for (let i = 0; i < attempts; i++) {

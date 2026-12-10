@@ -24,7 +24,8 @@ async function create(req, res, next) {
   for (const line of items) {
     const previous = combined.get(Number(line.itemId));
     if (previous && previous.unitPrice !== line.unitPrice) return res.status(400).json({message:'Duplicate product lines must use the same price'});
-    combined.set(Number(line.itemId), {...line,quantity: Number(line.quantity)+(previous?.quantity||0)});
+    const serialIds = [...(Array.isArray(line.serialIds) ? line.serialIds : []), ...(previous?.serialIds || [])].map(Number);
+    combined.set(Number(line.itemId), {...line,quantity: Number(line.quantity)+(previous?.quantity||0),serialIds});
   }
   items = [...combined.values()].sort((a,b)=>Number(a.itemId)-Number(b.itemId));
   for (const line of items) {
@@ -44,7 +45,7 @@ async function create(req, res, next) {
     const stockChecks = [];
     for (const line of items) {
       const { rows } = await client.query(
-        'SELECT id, name, stock, threshold, price, cost, location_id, not_for_selling FROM inventory_items WHERE id=? AND business_id=? FOR UPDATE',
+        'SELECT id, name, stock, threshold, price, cost, location_id, not_for_selling, track_serial_numbers FROM inventory_items WHERE id=? AND business_id=? FOR UPDATE',
         [line.itemId, getBusinessId(req)]
       );
       if (!rows.length) {
@@ -63,6 +64,26 @@ async function create(req, res, next) {
         });
       }
       stockChecks.push({ item, line });
+    }
+
+    // Serialized products: the cashier must pick exactly one serial per unit sold
+    const serialSelections = new Map();
+    for (const { item, line } of stockChecks) {
+      if (!item.track_serial_numbers) continue;
+      const ids = [...new Set((line.serialIds || []).map(Number))].filter(id => Number.isInteger(id) && id > 0);
+      if (ids.length !== line.quantity) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ message: `Select ${line.quantity} serial number(s) for ${item.name}` });
+      }
+      const { rows: serials } = await client.query(
+        `SELECT id, serial_number FROM item_serials WHERE business_id=? AND item_id=? AND status='in_stock' AND id IN (${ids.map(() => '?').join(',')}) FOR UPDATE`,
+        [getBusinessId(req), item.id, ...ids]
+      );
+      if (serials.length !== ids.length) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ message: `One or more selected serial numbers for ${item.name} are no longer in stock` });
+      }
+      serialSelections.set(item.id, serials);
     }
 
     const saleLocation=Number(locationId||stockChecks[0].item.location_id);
@@ -125,9 +146,17 @@ async function create(req, res, next) {
       const netRevenue = Number((gross - (gross * (discountPercent / 100))).toFixed(2));
 
       await client.query(
-        'INSERT INTO sale_items (sale_id, item_id, item_name, quantity, unit_price, unit_cost, net_revenue, discount_percent) VALUES (?,?,?,?,?,?,?,?)',
-        [saleId, item.id, item.name, line.quantity, unitPrice, item.cost, netRevenue, discountPercent]
+        'INSERT INTO sale_items (sale_id, item_id, item_name, quantity, unit_price, unit_cost, net_revenue, discount_percent, serials_json) VALUES (?,?,?,?,?,?,?,?,?)',
+        [saleId, item.id, item.name, line.quantity, unitPrice, item.cost, netRevenue, discountPercent, JSON.stringify((serialSelections.get(item.id) || []).map(s => s.serial_number))]
       );
+
+      const soldSerialIds = serialSelections.get(item.id);
+      if (soldSerialIds?.length) {
+        await client.query(
+          `UPDATE item_serials SET status='sold', sale_id=? WHERE id IN (${soldSerialIds.map(() => '?').join(',')})`,
+          [saleId, ...soldSerialIds.map(s => s.id)]
+        );
+      }
 
       await client.query(
         'UPDATE inventory_items SET stock=stock-?,sold=sold+?,updated_at=NOW() WHERE id=?',

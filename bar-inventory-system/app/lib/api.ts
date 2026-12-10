@@ -85,6 +85,8 @@ const inventoryApi = {
   getAll: (params?: { category?: string; search?: string; locationId?: number }) =>
     api.get('/inventory', { params }),
   getOne: (id: number) => api.get(`/inventory/${id}`),
+  getSerials: (id: number, status: 'in_stock' | 'sold' = 'in_stock') =>
+    api.get(`/inventory/${id}/serials`, { params: { status } }),
   getHistory: (id: number) => api.get(`/inventory/${id}/history`),
   create: (data: InventoryItemPayload) => api.post('/inventory', data),
   update: (id: number, data: Partial<InventoryItemPayload>) =>
@@ -166,9 +168,11 @@ const reportsApi = {
  */
 const mpesaApi = {
   getConfig: () => api.get('/mpesa/config'),
-  updateConfig: (data: { enabled: boolean; environment: 'sandbox'|'production'; consumerKey: string; consumerSecret: string; shortcode: string; passkey: string }) =>
+  updateConfig: (data: { enabled?: boolean; environment: 'sandbox'|'production'; consumerKey?: string; consumerSecret?: string; shortcode?: string; passkey?: string; collectionType?: 'paybill'|'till'; tillNumber?: string; nominatedNumber?: string; pullShortcode?: string }) =>
     api.put('/mpesa/config', data),
   deleteConfig: () => api.delete('/mpesa/config'),
+  testConnection: () => api.post('/mpesa/test', {}, { timeout: 30000 }),
+  getLogs: () => api.get('/mpesa/logs'),
   getPayments: (params?: { period?: string }) =>
     api.get('/mpesa/payments', { params }),
   getGroups: () => api.get('/mpesa/groups'),
@@ -215,6 +219,7 @@ const customersApi = {
 
 const crmApi = {
   submitWebsiteInquiry: (data:{businessId:number;name:string;company?:string;phone?:string;email?:string;city?:string;message?:string;website?:string}) => api.post('/crm/public/inquiries',data,{headers:{Authorization:''}}),
+  getPublicBusinessName: (businessId:number) => api.get('/crm/public/business',{params:{id:businessId},headers:{Authorization:''}}),
   getAssignmentSettings: () => api.get('/crm/assignment-settings'),
   saveAssignmentSettings: (data:any) => api.put('/crm/assignment-settings',data),
   getMessageTemplates: () => api.get('/crm/message-templates'),
@@ -296,7 +301,8 @@ export const integrationsApi={
   subscribeMetaPage:()=>api.post('/integrations/meta/subscribe'),
   getMetaEvents:()=>api.get('/integrations/meta/events'),
   getWhatsAppConfig:()=>api.get('/integrations/whatsapp/config'),
-  saveWhatsAppConfig:(data:{phoneNumberId:string;appSecret?:string;verifyToken?:string;enabled:boolean})=>api.put('/integrations/whatsapp/config',data),
+  saveWhatsAppConfig:(data:{phoneNumberId:string;appSecret?:string;verifyToken?:string;accessToken?:string;enabled:boolean;digestEnabled?:boolean;digestPhone?:string})=>api.put('/integrations/whatsapp/config',data),
+  sendWhatsAppDigestTest:()=>api.post('/integrations/whatsapp/digest-test'),
   getWhatsAppEvents:()=>api.get('/integrations/whatsapp/events'),
 };
 

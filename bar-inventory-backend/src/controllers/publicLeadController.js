@@ -28,4 +28,14 @@ async function submit(req,res,next){
   }catch(error){next(error);}
 }
 
-module.exports={submit};
+async function business(req,res,next){
+  try{
+    const id=Number(req.query.id);
+    if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({message:'Invalid business.'});
+    const rows=await query('SELECT name FROM businesses WHERE id=?',[id]);
+    if(!rows.rows.length)return res.status(404).json({message:'Business not found.'});
+    res.json({name:rows.rows[0].name});
+  }catch(error){next(error);}
+}
+
+module.exports={submit,business};

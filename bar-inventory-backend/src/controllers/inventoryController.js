@@ -117,6 +117,12 @@ async function adjustStock(req, res, next) {
     const beforeStock = Number(item.stock);
     const afterStock = beforeStock + quantity;
     if (afterStock < 0) throw new Error('Adjustment would make stock negative');
+    if (quantity < 0 && item.track_serial_numbers) {
+      const take = Math.abs(quantity);
+      const { rows: pool } = await client.query("SELECT id FROM item_serials WHERE business_id=? AND item_id=? AND status='in_stock' ORDER BY id ASC LIMIT ?", [getBusinessId(req), item.id, take]);
+      if (pool.length < take) throw new Error(`Only ${pool.length} serial-numbered unit(s) in stock to remove`);
+      await client.query(`DELETE FROM item_serials WHERE id IN (${pool.map(() => '?').join(',')})`, pool.map(r => r.id));
+    }
 
     if(Math.abs(quantity)>2147483647||afterStock>2147483647)throw new Error('Quantity exceeds the supported stock range');
     const amount = Math.abs(quantity) * Number(item.cost || 0);
@@ -144,6 +150,21 @@ async function adjustStock(req, res, next) {
   }
 }
 
+/* GET /api/inventory/:id/serials?status=in_stock|sold */
+/**
+ * List the per-unit serial numbers tracked for a serialized product.
+ */
+async function getSerials(req,res,next){
+  try{
+    const status=req.query.status==='sold'?'sold':'in_stock';
+    const {rows}=await query(
+      'SELECT id,serial_number,colour,engine_number,lot_number,status,sale_id,order_id,created_at FROM item_serials WHERE business_id=? AND item_id=? AND status=? ORDER BY id ASC',
+      [getBusinessId(req),req.params.id,status]
+    );
+    res.json(rows);
+  }catch(err){next(err);}
+}
+
 /* PATCH /api/inventory/:id/sell */
 /**
  * Record a sale for an item: decrease stock, create a sale record, and log inventory movement.
@@ -160,4 +181,4 @@ async function sell(req,res,next){try{require('../utils/accessPolicy').assertAcc
  */
 const { bulkImport } = require('./inventoryImportController');
 
-module.exports = { getAll, getLowStock, getOne, getHistory, getMovements, create, update, remove, restock, adjustStock, sell, bulkImport };
+module.exports = { getAll, getLowStock, getOne, getHistory, getMovements, create, update, remove, restock, adjustStock, sell, bulkImport, getSerials };

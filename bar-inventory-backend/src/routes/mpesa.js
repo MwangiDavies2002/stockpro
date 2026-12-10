@@ -12,6 +12,8 @@ router.get('/config',config.getConfig);
 router.put('/config',config.saveConfig);
 router.delete('/config',config.deleteConfig);
 router.post('/stk-push', ctrl.stkPush);
+router.post('/test', adminOnly, ctrl.testConnection);
+router.get('/logs', ctrl.getLogs);
 router.get('/payments',  ctrl.getPayments);
 router.get('/groups',    ctrl.getGroups);
 router.get('/status/:id',ctrl.getStatus);

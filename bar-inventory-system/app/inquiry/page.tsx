@@ -9,6 +9,7 @@ const input='w-full rounded-lg border border-slate-300 bg-white px-3.5 py-3 text
 
 export default function PublicInquiryPage(){
   const [businessId,setBusinessId]=useState<number|null>(null);
+  const [businessName,setBusinessName]=useState('');
   const [form,setForm]=useState({name:'',company:'',phone:'',email:'',city:'',message:'',website:''});
   const [sending,setSending]=useState(false);
   const [sent,setSent]=useState(false);
@@ -16,7 +17,10 @@ export default function PublicInquiryPage(){
 
   useEffect(()=>{
     const value=Number(new URLSearchParams(window.location.search).get('business'));
-    if(Number.isSafeInteger(value)&&value>0)setBusinessId(value);
+    if(Number.isSafeInteger(value)&&value>0){
+      setBusinessId(value);
+      crmApi.getPublicBusinessName(value).then(({data})=>setBusinessName(String(data.name||''))).catch(()=>{});
+    }
   },[]);
 
   async function submit(event:FormEvent<HTMLFormElement>){
@@ -32,9 +36,9 @@ export default function PublicInquiryPage(){
   return <main className="min-h-screen bg-slate-100 px-4 py-10 sm:py-16">
     <section className="mx-auto max-w-2xl overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-900/5">
       <div className="bg-emerald-950 px-6 py-8 text-white sm:px-9">
-        <div className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">StockPro inquiry</div>
+        <div className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">{businessName?`${businessName} inquiry`:'StockPro inquiry'}</div>
         <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">How can we help?</h1>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-emerald-100">Tell us a little about what you need. Our team will get back to you.</p>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-emerald-100">{businessName?`Tell ${businessName} a little about what you need. The team will get back to you.`:'Tell us a little about what you need. Our team will get back to you.'}</p>
       </div>
       {sent?<div role="status" className="px-6 py-14 text-center sm:px-9"><CheckCircle2 className="mx-auto text-emerald-700" size={44}/><h2 className="mt-4 text-xl font-semibold text-slate-900">Thank you for getting in touch</h2><p className="mt-2 text-sm text-slate-600">Your inquiry has been sent. The team will contact you soon.</p></div>:<form onSubmit={submit} className="space-y-5 p-6 sm:p-9">
         <div className="grid gap-5 sm:grid-cols-2">

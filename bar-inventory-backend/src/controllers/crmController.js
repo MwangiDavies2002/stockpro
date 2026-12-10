@@ -230,7 +230,7 @@ async function overview(req, res, next) {
       query(`SELECT a.*,c.name customer_name FROM crm_activities a JOIN customers c ON c.id=a.customer_id AND c.business_id=a.business_id WHERE a.business_id=? ORDER BY a.created_at DESC LIMIT 100`, [businessId]),
       query('SELECT * FROM crm_packages WHERE business_id=? ORDER BY active DESC,name', [businessId]),
       query(`SELECT cp.*,c.name customer_name,p.name package_name FROM crm_customer_packages cp JOIN customers c ON c.id=cp.customer_id AND c.business_id=cp.business_id JOIN crm_packages p ON p.id=cp.package_id AND p.business_id=cp.business_id WHERE cp.business_id=? ORDER BY cp.created_at DESC`, [businessId]),
-      query(`SELECT salesperson, COUNT(*) total, SUM(CASE WHEN stage='won' THEN 1 ELSE 0 END) won, AVG(CASE WHEN stage='won' THEN julianday(updated_at) - julianday(created_at) ELSE NULL END) * 1440 avg_won_minutes FROM crm_leads WHERE business_id=? GROUP BY salesperson`, [businessId]),
+      query(`SELECT salesperson, COUNT(*) total, SUM(CASE WHEN stage='won' THEN 1 ELSE 0 END) won, AVG(CASE WHEN stage='won' THEN TIMESTAMPDIFF(MINUTE, created_at, updated_at) ELSE NULL END) avg_won_minutes FROM crm_leads WHERE business_id=? GROUP BY salesperson`, [businessId]),
     ]);
     res.json({
       customers: customers.rows,

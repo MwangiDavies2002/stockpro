@@ -172,5 +172,20 @@ async function migrate(connection) {
     await q("CREATE TABLE IF NOT EXISTS mpesa_integration_configs (business_id INT PRIMARY KEY,consumer_key_encrypted TEXT NULL,consumer_secret_encrypted TEXT NULL,shortcode_encrypted TEXT NULL,passkey_encrypted TEXT NULL,environment VARCHAR(20) NOT NULL DEFAULT 'sandbox',enabled TINYINT(1) NOT NULL DEFAULT 0,updated_by INT NULL,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   });
 
+  await step('037-whatsapp-daily-digest',async()=>{
+    for(const[column,type]of [['access_token_encrypted','TEXT NULL'],['digest_enabled','TINYINT(1) NOT NULL DEFAULT 0'],['digest_phone','VARCHAR(30) NULL'],['digest_sent_on','DATE NULL']])await add('whatsapp_integration_configs',column,type);
+  });
+
+  await step('038-mpesa-collection-details',async()=>{
+    for(const[column,type]of [['collection_type',"VARCHAR(20) NOT NULL DEFAULT 'paybill'"],['till_number_encrypted','TEXT NULL'],['nominated_number','VARCHAR(30) NULL'],['pull_shortcode','VARCHAR(20) NULL']])await add('mpesa_integration_configs',column,type);
+    await q(`CREATE TABLE IF NOT EXISTS mpesa_api_logs (id BIGINT AUTO_INCREMENT PRIMARY KEY,business_id INT NOT NULL,direction VARCHAR(4) NOT NULL,kind VARCHAR(40) NOT NULL,status_code INT NULL,duration_ms INT NULL,summary VARCHAR(255) NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,KEY idx_mpesa_api_logs(business_id,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  });
+
+  await step('039-item-serials',async()=>{
+    await q(`CREATE TABLE IF NOT EXISTS item_serials (id INT AUTO_INCREMENT PRIMARY KEY,business_id INT NOT NULL,item_id INT NOT NULL,serial_number VARCHAR(150) NOT NULL,colour VARCHAR(80) NULL,engine_number VARCHAR(100) NULL,lot_number VARCHAR(100) NULL,status VARCHAR(20) NOT NULL DEFAULT 'in_stock',order_id INT NULL,sale_id INT NULL,created_by INT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,UNIQUE KEY uq_item_serial(business_id,item_id,serial_number),KEY idx_item_serial_status(business_id,item_id,status)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    await add('order_items','serials_json','JSON NULL');
+    await add('sale_items','serials_json','JSON NULL');
+  });
+
 }
 module.exports = { migrate };

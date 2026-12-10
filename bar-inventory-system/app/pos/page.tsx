@@ -27,6 +27,7 @@ interface Product {
   sku?: string;
   image_url?: string;
   not_for_selling?: boolean | number;
+  track_serial_numbers?: boolean | number;
 }
 
 interface CartLine {
@@ -36,6 +37,7 @@ interface CartLine {
   quantity: number;
   price: number; // editable price at point of sale
   maxStock: number;
+  serials?: Array<{ id: number; serial_number: string }>;
 }
 
 const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -85,6 +87,10 @@ export default function POSPage() {
   const categoryMenuRef = useRef<HTMLDivElement>(null);
   const [cart, setCart]         = useState<CartLine[]>([]);
   const [checkingOut, setCheckingOut] = useState(false);
+  const [serialPickerId, setSerialPickerId] = useState<number | null>(null);
+  const [serialPool, setSerialPool] = useState<Array<{ id: number; serial_number: string }>>([]);
+  const [serialPicked, setSerialPicked] = useState<number[]>([]);
+  const [serialLoading, setSerialLoading] = useState(false);
   const checkoutLockRef = useRef(false);
 
   const [shift, setShift] = useState<any>(null);
@@ -325,10 +331,57 @@ export default function POSPage() {
           quantity: 1,
           price: product.price,
           maxStock: product.stock,
+          serials: [],
         },
       ];
     });
+    if (product.track_serial_numbers) requestAnimationFrame(() => void openSerialPicker(product.id));
     if(supermarketCheckout)requestAnimationFrame(()=>barcodeInputRef.current?.focus());
+  }
+
+  async function openSerialPicker(id: number) {
+    if(pendingMpesa.current)return toast.error('Resolve the pending M-Pesa payment before editing this cart');
+    const line = cart.find((l) => l.id === id);
+    if (!line) return;
+    setSerialLoading(true);
+    try {
+      const { data } = await inventoryApi.getSerials(id);
+      const pool = (data as Array<{ id: number; serial_number: string }>).filter((s) => !line.serials?.some(picked => picked.id === s.id));
+      if (pool.length + (line.serials?.length || 0) < line.quantity) {
+        toast.error(`Only ${pool.length + (line.serials?.length || 0)} serial-numbered unit(s) of ${line.name} in stock. Receive a purchase with serial numbers first.`);
+        return;
+      }
+      setSerialPool(pool);
+      setSerialPicked([]);
+      setSerialPickerId(id);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Could not load serial numbers');
+    } finally {
+      setSerialLoading(false);
+    }
+  }
+
+  function toggleSerialPick(id: number) {
+    const line = cart.find((l) => l.id === serialPickerId);
+    if (!line) return;
+    setSerialPicked((prev) => {
+      if (prev.includes(id)) return prev.filter((v) => v !== id);
+      if (prev.length >= line.quantity) { toast.error(`Select exactly ${line.quantity} serial number(s)`); return prev; }
+      return [...prev, id];
+    });
+  }
+
+  function saveSerialPicker() {
+    if (serialPickerId === null) return;
+    const line = cart.find((l) => l.id === serialPickerId);
+    if (!line) return;
+    const chosen = serialPool.filter((s) => serialPicked.includes(s.id));
+    if ((line.serials?.length || 0) + chosen.length !== line.quantity) {
+      toast.error(`Select exactly ${line.quantity - (line.serials?.length || 0)} more serial number(s)`);
+      return;
+    }
+    setCart((prev) => prev.map((l) => l.id === serialPickerId ? { ...l, serials: [...(l.serials || []), ...chosen] } : l));
+    setSerialPickerId(null);
   }
 
   function updateQuantity(id: number, qty: number) {
@@ -342,6 +395,7 @@ export default function POSPage() {
           toast.error(`Only ${l.maxStock} in stock`);
           return { ...l, quantity: l.maxStock };
         }
+        if (l.serials?.length && l.serials.length > qty) return { ...l, quantity: qty, serials: l.serials.slice(0, qty) };
         return { ...l, quantity: qty };
       })
     );
@@ -444,6 +498,11 @@ export default function POSPage() {
       toast.error(`${invalidLine.name}: price and quantity must be greater than 0`);
       return;
     }
+    const serialLine = cart.find((l) => (l.serials?.length || 0) !== l.quantity && l.quantity >= 1 && products.some((p) => p.id === l.id && p.track_serial_numbers));
+    if (serialLine) {
+      toast.error(`Select ${serialLine.quantity} serial number(s) for ${serialLine.name} before checkout`);
+      return;
+    }
     const normalizedMpesaPhone=method==='mpesa'?normalizeMpesaPhone(mpesaPhoneOverride??mpesaPhone):'';
     if(method==='mpesa'&&!normalizedMpesaPhone){setMpesaPhoneModalOpen(true);toast.error("Enter the customer's Kenyan mobile number for the M-Pesa prompt");return;}
     checkoutLockRef.current = true;
@@ -458,7 +517,7 @@ export default function POSPage() {
       date: transactionDate || todayISO(),
       payment: method === 'credit' ? undefined : payments?.length?{amount:Number(payments.reduce((sum,row)=>sum+row.amount,0).toFixed(2)),method:payments[0].method,referenceNo:payments[0].referenceNo}:{ amount: saleTotal(customerId), method:normalizedMethod },
       payments:payments?.length?payments:undefined,
-      items: cart.map((l) => ({ itemId: l.id, quantity: l.quantity, unitPrice: l.price, discountPercent:discountFor(l,customerId) })),
+      items: cart.map((l) => ({ itemId: l.id, quantity: l.quantity, unitPrice: l.price, discountPercent:discountFor(l,customerId), serialIds: l.serials?.map((s) => s.id) })),
       paymentMethod: normalizedMethod,
       customerId: method === 'credit' ? customerId : undefined,
     };
@@ -661,6 +720,14 @@ export default function POSPage() {
                   <div>
                     <p className="text-sm font-medium text-gray-900">{line.name}</p>
                     <p className="text-xs text-gray-500">{line.unit}</p>
+                    {products.some((p) => p.id === line.id && p.track_serial_numbers) && (() => { const picked = line.serials?.length || 0; return (
+                      <>
+                        <button type="button" onClick={() => void openSerialPicker(line.id)} className={`mt-1 text-xs font-medium hover:underline ${picked === line.quantity ? 'text-emerald-700' : 'text-blue-600'}`}>
+                          {picked === line.quantity ? 'Edit Serial Numbers' : 'Select Serial Numbers'} ({picked}/{line.quantity})
+                        </button>
+                        {picked > 0 && <p className="mt-0.5 truncate text-[11px] text-gray-500" title={line.serials!.map((s) => s.serial_number).join(', ')}>{line.serials!.map((s) => s.serial_number).join(', ')}</p>}
+                      </>
+                    ); })()}
                   </div>
                   <button
                     onClick={() => removeLine(line.id)}
@@ -906,6 +973,9 @@ export default function POSPage() {
           </form>
         </div>
       )}
+      {serialPickerId!==null&&(()=>{const line=cart.find(c=>c.id===serialPickerId);if(!line)return null;const remaining=line.quantity-(line.serials?.length||0);return <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="serial-picker-title"><section className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-2xl"><header className="flex items-start justify-between border-b px-6 py-4"><div><h2 id="serial-picker-title" className="text-lg font-semibold">Select Serial Numbers</h2><p className="mt-1 text-sm text-slate-600">Choose {remaining} more serial number(s) for {line.name}. {line.serials?.length?`Already selected: ${line.serials.map(s=>s.serial_number).join(', ')}.`:''}</p></div><button onClick={()=>setSerialPickerId(null)} aria-label="Close serial picker"><X/></button></header>
+        {serialLoading?<p className="p-8 text-center text-sm text-slate-500">Loading serial numbers…</p>:<div className="max-h-96 overflow-y-auto px-3 py-2"><table className="w-full text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="p-2">#</th><th className="p-2">Serial Number</th><th className="p-2">Colour</th><th className="p-2">Engine</th><th className="p-2">Lot Number</th><th className="p-2">Select</th></tr></thead><tbody>{serialPool.map((s,i)=><tr key={s.id} className="border-b border-slate-100"><td className="p-2 text-slate-500">{i+1}</td><td className="p-2 font-medium">{s.serial_number}</td><td className="p-2">{(s as any).colour||'—'}</td><td className="p-2">{(s as any).engine_number||'—'}</td><td className="p-2">{(s as any).lot_number||'—'}</td><td className="p-2"><input type="checkbox" checked={serialPicked.includes(s.id)} onChange={()=>toggleSerialPick(s.id)} aria-label={`Select serial ${s.serial_number}`}/></td></tr>)}{!serialPool.length&&<tr><td colSpan={6} className="p-6 text-center text-slate-500">No serial numbers available in stock.</td></tr>}</tbody></table></div>}
+        <footer className="flex justify-end gap-3 border-t px-6 py-4"><button onClick={saveSerialPicker} disabled={serialLoading} className="rounded-lg bg-rose-700 px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Save</button><button onClick={()=>setSerialPickerId(null)} className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium">Close</button></footer></section></div>;})()}
       {multiPayOpen&&<div className="fixed inset-0 z-[76] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="multi-pay-title"><section className="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-[#d4e9ff] shadow-2xl"><header className="flex items-center justify-between border-b border-blue-200 px-6 py-4"><div><h2 id="multi-pay-title" className="text-xl font-semibold">Multiple payment</h2><p className="mt-1 text-sm text-slate-600">Split the sale across cash and card. Card payments should already be approved on your terminal.</p></div><button onClick={()=>setMultiPayOpen(false)} aria-label="Close multiple payment" className="p-2"><X/></button></header><div className="grid gap-5 p-5 md:grid-cols-[1fr_230px]"><div className="space-y-4">{paymentRows.map((row,index)=><div key={index} className="grid gap-3 rounded-lg bg-white/55 p-4 sm:grid-cols-[1fr_1fr_1.2fr_auto]"><label className="text-sm font-semibold">Amount<input type="number" min="0.01" step="0.01" value={row.amount} onChange={e=>setPaymentRows(rows=>rows.map((item,i)=>i===index?{...item,amount:e.target.value}:item))} className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"/></label><label className="text-sm font-semibold">Payment method<select value={row.method} onChange={e=>setPaymentRows(rows=>rows.map((item,i)=>i===index?{...item,method:e.target.value as 'cash'|'card'}:item))} className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"><option value="cash">Cash</option><option value="card">Card</option></select></label><label className="text-sm font-semibold">Terminal reference <span className="font-normal text-slate-500">(card only)</span><input value={row.referenceNo} onChange={e=>setPaymentRows(rows=>rows.map((item,i)=>i===index?{...item,referenceNo:e.target.value}:item))} disabled={row.method!=='card'} placeholder="Authorization reference" className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal disabled:bg-slate-100"/></label><button type="button" disabled={paymentRows.length===1} onClick={()=>setPaymentRows(rows=>rows.filter((_,i)=>i!==index))} className="self-end px-3 py-2 text-rose-700 disabled:opacity-30">Remove</button></div>)}<button onClick={addPaymentRow} className="w-full rounded-lg bg-rose-700 px-4 py-3 text-sm font-semibold text-white">Add payment row</button><p className="text-xs text-slate-600">Payment accounts are taken from your accounting settings. Do not enter card numbers or security codes here.</p></div><aside className="h-fit rounded-lg bg-amber-600 p-5 text-white"><p className="text-sm font-semibold">Total payable</p><p className="mt-1 text-2xl font-bold">KSh {subtotal.toLocaleString()}</p><hr className="my-4 border-amber-800/50"/><p className="text-sm font-semibold">Total paying</p><p className="text-xl font-bold">KSh {paymentRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0).toLocaleString()}</p><p className="mt-3 text-sm font-semibold">Remaining</p><p className="text-lg font-bold">KSh {Math.max(0,subtotal-paymentRows.reduce((sum,row)=>sum+(Number(row.amount)||0),0)).toLocaleString()}</p></aside></div><footer className="flex justify-end gap-3 border-t border-blue-200 px-5 py-4"><button onClick={()=>setMultiPayOpen(false)} className="rounded-lg border border-blue-300 px-5 py-2.5">Close</button><button onClick={finalizeMultiplePay} disabled={checkingOut||!shift} className="rounded-lg bg-rose-700 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{checkingOut?'Processing…':'Finalize payment'}</button></footer></section></div>}
       {cardModalOpen&&<div className="fixed inset-0 z-[77] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="card-payment-title"><section className="w-full max-w-2xl rounded-xl bg-[#d4e9ff] shadow-2xl"><header className="flex items-center justify-between border-b border-blue-200 px-6 py-4"><h2 id="card-payment-title" className="text-xl font-semibold">Card transaction details</h2><button onClick={()=>setCardModalOpen(false)} aria-label="Close card payment"><X/></button></header><div className="grid gap-4 p-6 sm:grid-cols-2"><label className="text-sm font-semibold">Amount<input readOnly value={`KSh ${subtotal.toLocaleString()}`} className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"/></label><label className="text-sm font-semibold">Card type<select value={cardBrand} onChange={e=>setCardBrand(e.target.value)} className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"><option>Visa</option><option>Mastercard</option><option>American Express</option><option>Other</option></select></label><label className="text-sm font-semibold sm:col-span-2">Card transaction reference<input autoFocus required value={cardReference} onChange={e=>setCardReference(e.target.value)} placeholder="Enter the approval code from your card terminal" className="mt-1 w-full border border-blue-200 bg-white px-3 py-2 font-normal"/></label><p className="text-xs text-slate-600 sm:col-span-2">Take payment on your card terminal first, then enter its approval reference. This screen never asks for or stores a card number or security code.</p></div><footer className="flex justify-end gap-3 border-t border-blue-200 px-6 py-4"><button onClick={()=>setCardModalOpen(false)} className="rounded-lg border border-blue-300 px-5 py-2.5">Close</button><button onClick={()=>{if(!cardReference.trim()){toast.error('Enter the terminal approval reference');return;}const reference=`${cardBrand}: ${cardReference.trim()}`;setCardModalOpen(false);void checkout('bank',undefined,[{method:'card',amount:subtotal,referenceNo:reference}],'Card');}} disabled={checkingOut||!cart.length||!shift} className="rounded-lg bg-rose-700 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{checkingOut?'Processing…':'Finalize payment'}</button></footer></section></div>}
       {recentOpen&&<div className="fixed inset-0 z-[78] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="recent-transactions-title"><section className="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-[#d4e9ff] shadow-2xl"><header className="flex items-center justify-between border-b border-blue-200 px-6 py-4"><div><h2 id="recent-transactions-title" className="text-xl font-semibold">Recent transactions</h2><p className="mt-1 text-sm text-slate-600">Latest sales for the selected location.</p></div><button onClick={()=>setRecentOpen(false)} aria-label="Close recent transactions"><X/></button></header>{recentLoading?<p className="p-8 text-center">Loading recent transactions…</p>:<div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-blue-200"><tr>{['Sale','Customer','Cashier','Payment','When','Total','Items'].map(label=><th key={label} className="px-4 py-3">{label}</th>)}</tr></thead><tbody>{recentSales.map(sale=><tr key={sale.id} className="border-b border-blue-100"><td className="px-4 py-3 font-semibold">{sale.id}</td><td className="px-4 py-3">{sale.customer_name||'Walk-in customer'}</td><td className="px-4 py-3">{sale.created_by_name||'—'}</td><td className="px-4 py-3 capitalize">{sale.payment_method||'—'}</td><td className="px-4 py-3 whitespace-nowrap">{new Date(sale.created_at).toLocaleString()}</td><td className="px-4 py-3 font-semibold">KSh {Number(sale.total).toLocaleString()}</td><td className="px-4 py-3">{sale.items?.reduce((sum:number,item:any)=>sum+Number(item.quantity),0)||0}</td></tr>)}</tbody></table>{!recentSales.length&&<p className="p-8 text-center text-slate-600">No sales found yet.</p>}</div>}<footer className="flex justify-between gap-3 border-t border-blue-200 px-5 py-4"><Link href="/sales" onClick={()=>setRecentOpen(false)} className="text-indigo-800 underline">Open sales history</Link><button onClick={()=>void openRecentTransactions()} className="rounded-lg border border-blue-300 px-4 py-2">Refresh</button></footer></section></div>}

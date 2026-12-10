@@ -5,6 +5,7 @@ const ctrl=require('../controllers/crmController');
 const publicLeadCtrl=require('../controllers/publicLeadController');
 const publicInquiryLimiter=rateLimit({windowMs:15*60*1000,max:10,standardHeaders:true,legacyHeaders:false,message:{message:'Too many inquiries were submitted. Please try again later.'}});
 router.post('/public/inquiries',publicInquiryLimiter,publicLeadCtrl.submit);
+router.get('/public/business',publicLeadCtrl.business);
 router.use(authenticate);
 router.get('/',ctrl.overview);
 router.get('/leads',ctrl.getLeads);
