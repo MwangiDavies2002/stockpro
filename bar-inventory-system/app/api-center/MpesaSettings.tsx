@@ -84,7 +84,7 @@ export default function MpesaSettings({ onBack }: { onBack: () => void }) {
       toast.success('M-Pesa credentials saved');
       const refreshed = (await mpesaApi.getConfig()).data as MpesaConfig;
       setConfig(refreshed);
-      if (refreshed.enabled) await testConnection();
+      await testConnection();
     } catch (error: any) {
       toast.error(error?.response?.data?.message || 'Could not save M-Pesa settings');
     } finally {
@@ -99,6 +99,21 @@ export default function MpesaSettings({ onBack }: { onBack: () => void }) {
       toast.success(response.data.message || 'Connected to Safaricom');
       const logsRes = await mpesaApi.getLogs();
       setLogs(logsRes.data as MpesaLog[]);
+      if (!config?.enabled) {
+        try {
+          await mpesaApi.updateConfig({
+            enabled: true,
+            environment: config?.environment || draft.environment,
+            collectionType: config?.collectionType || draft.collectionType,
+            nominatedNumber: draft.nominatedNumber,
+            pullShortcode: draft.pullShortcode,
+          });
+          const enabled = (await mpesaApi.getConfig()).data as MpesaConfig;
+          setConfig(enabled);
+        } catch (error: any) {
+          toast.error(error?.response?.data?.message || 'Test passed, but M-Pesa could not be enabled');
+        }
+      }
     } catch (error: any) {
       toast.error(error?.response?.data?.message || 'Could not reach Safaricom');
       try { setLogs((await mpesaApi.getLogs()).data as MpesaLog[]); } catch { /* ignore */ }
@@ -206,12 +221,12 @@ export default function MpesaSettings({ onBack }: { onBack: () => void }) {
         <div className="space-y-5">
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="font-semibold text-slate-900">Status</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{connected ? `Connected to Safaricom ${envLabel === 'live' ? 'production' : 'sandbox'}. Payment results come back on a secret callback address (shown masked below).` : 'Not connected yet. Save your Daraja credentials and test the connection to enable STK Push.'}</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{connected ? `Connected to Safaricom ${envLabel === 'live' ? 'production' : 'sandbox'}. Payment results come back on a secret callback address (shown masked below).` : 'Not connected yet. Save your Daraja credentials, then test the connection — a successful test connects and enables STK Push.'}</p>
             {config?.updatedAt && <p className="mt-2 text-xs text-slate-500">Checked {new Date(config.updatedAt).toLocaleString()}</p>}
             <p className="mt-4 text-sm text-slate-600">Callback address - sent to Safaricom with each prompt; nothing to set up. Its secret part is hidden.</p>
             <code className="mt-2 block break-all rounded-md bg-slate-900 px-3 py-2 text-xs text-slate-100">{config?.callbackUrl || 'Set MPESA_CALLBACK_URL in the backend environment to enable payments'}</code>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" disabled={testing || !connected} onClick={() => void testConnection()} className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">{testing ? 'Testing...' : 'Test again'}</button>
+              <button type="button" disabled={testing} onClick={() => void testConnection()} className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">{testing ? 'Testing...' : connected ? 'Test again' : 'Test connection'}</button>
               <button type="button" disabled={!config?.consumerKeyConfigured} onClick={() => void disconnect()} className="inline-flex items-center gap-2 rounded-md border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-700 disabled:opacity-50">Disconnect</button>
             </div>
           </section>
