@@ -211,6 +211,24 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-gray-50">
       <Navbar user={user} alertCount={lowStock.length} />
 
+      <nav aria-label="Quick actions" className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
+        <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
+          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-400">Quick actions</span>
+          {salesChoices.length > 0 && <button type="button" onClick={() => setSellMenuOpen(true)} title="Choose POS, invoice or quotation" className="shrink-0 rounded-sm bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-800">Sell now</button>}
+          {[
+            { href: '/purchases', title: 'Receive a purchase', detail: 'Record supplier goods and bills' },
+            { href: '/stock-transfers', title: 'Transfer stock', detail: 'Move items to another shop' },
+            { href: '/stock-adjustments', title: 'Adjust stock', detail: 'Record a count, damage or wastage' },
+            { href: '/expenses', title: 'Record an expense', detail: 'Choose a kind and linked ledger' },
+            { href: '/inventory', title: 'Manage inventory', detail: 'Search products and stock status' },
+          ].filter(task => canVisit(user.access, task.href)).map(task => <Link key={task.href} href={task.href} title={task.detail} className="shrink-0 rounded-sm bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-slate-700">{task.title}</Link>)}
+          <div className="ml-auto flex shrink-0 gap-2 pl-2 text-sm">
+            {outOfStock.length > 0 && <Link href="/inventory?status=out" className="rounded-sm border border-red-200 bg-red-50 px-3 py-1.5 text-red-800">{outOfStock.length} out of stock</Link>}
+            {lowStock.length > 0 && <Link href="/inventory?status=low" className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-800">{lowStock.length} low stock</Link>}
+          </div>
+        </div>
+      </nav>
+
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
         <header className="border-b border-gray-300 pb-5"><p className="text-sm text-gray-500 mb-2">Your business today</p><h1 className="text-3xl">Sales and stock</h1><p className="mt-2 text-sm text-gray-600">Track sales, check stock levels, and plan your next order.</p></header>
@@ -224,15 +242,6 @@ export default function DashboardPage() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">New leads in CRM</h2><p className="mt-1 text-xs text-gray-500">Most recently entered, with their arrival and next follow-up times.</p></div><Link href="/crm" className="rounded-sm border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-50">Open CRM</Link></div>
           {recentLeadsLoading?<p className="py-5 text-sm text-gray-500">Loading recent leads...</p>:recentLeads.length?<div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="border-b text-xs uppercase text-gray-500"><tr><th className="py-2 pr-3">Lead</th><th className="px-3 py-2">Source</th><th className="px-3 py-2">Entered CRM</th><th className="px-3 py-2">Next follow-up</th><th className="px-3 py-2">Next action</th></tr></thead><tbody className="divide-y">{recentLeads.map(lead=><tr key={lead.id}><td className="py-3 pr-3"><span className="block font-medium text-slate-900">{lead.name}</span>{lead.company&&<span className="block text-xs text-slate-500">{lead.company}</span>}</td><td className="px-3 py-3">{lead.source||'—'}</td><td className="px-3 py-3 whitespace-nowrap">{formatLeadDateTime(lead.created_at)}</td><td className="px-3 py-3 whitespace-nowrap">{formatLeadDateTime(lead.next_follow_up)}</td><td className="px-3 py-3">{lead.next_action||'—'}</td></tr>)}</tbody></table></div>:<p className="py-5 text-sm text-gray-500">No CRM leads have been entered yet.</p>}
         </section>}
-        <section aria-label="Common tasks" className="space-y-3"><div className="flex items-end justify-between gap-3"><div><h2 className="text-base font-semibold">What would you like to do?</h2><p className="text-sm text-gray-500">Shortcuts to everyday work</p></div><div className="flex flex-wrap gap-2 text-sm">{outOfStock.length>0&&<Link href="/inventory?status=out" className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-red-800">{outOfStock.length} out of stock</Link>}{lowStock.length>0&&<Link href="/inventory?status=low" className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800">{lowStock.length} low stock</Link>}</div></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {salesChoices.length > 0 && <button type="button" onClick={() => setSellMenuOpen(true)} className="group rounded-sm border border-gray-200 bg-white p-4 text-left transition hover:border-brand hover:shadow-sm"><span className="inline-flex rounded-sm bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white">Sell now</span><span className="mt-2 block text-sm text-gray-600">Choose POS, invoice or quotation</span></button>}
-          {[
-          {href:'/purchases',title:'Receive a purchase',detail:'Record supplier goods and bills',accent:'bg-slate-800'},
-          {href:'/stock-transfers',title:'Transfer stock',detail:'Move items to another shop',accent:'bg-slate-800'},
-          {href:'/stock-adjustments',title:'Adjust stock',detail:'Record a count, damage or wastage',accent:'bg-slate-800'},
-          {href:'/expenses',title:'Record an expense',detail:'Choose a kind and linked ledger',accent:'bg-slate-800'},
-          {href:'/inventory',title:'Manage inventory',detail:'Search products and stock status',accent:'bg-slate-800'},
-        ].filter(task=>canVisit(user.access,task.href)).map(task=><Link key={task.href} href={task.href} className="group rounded-sm border border-gray-200 bg-white p-4 transition hover:border-brand hover:shadow-sm"><span className={`inline-flex rounded-sm px-3 py-1.5 text-sm font-semibold text-white ${task.accent}`}>{task.title}</span><span className="mt-2 block text-sm text-gray-600">{task.detail}</span></Link>)}</div></section>
         <Dialog.Root open={sellMenuOpen} onOpenChange={setSellMenuOpen}>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />

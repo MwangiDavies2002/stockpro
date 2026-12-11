@@ -323,7 +323,7 @@ const salesDocumentsApi = {
   getOne: (id: number) => api.get(`/sales-documents/${id}`),
   create: (data: SalesDocumentPayload) => api.post('/sales-documents', data),
   update:(id:number,data:SalesDocumentPayload)=>api.put(`/sales-documents/${id}`,data),
-  issue:(id:number,data:{payment?:{amount:number;method:string}})=>api.post(`/sales-documents/${id}/issue`,data),
+  issue:(id:number,data:{payment?:{amount:number;method:string};creditOverride?:boolean;creditPrompt?:boolean})=>api.post(`/sales-documents/${id}/issue`,data),
   convert: (id: number, targetType: string, options?: {status?:string}) => api.post(`/sales-documents/${id}/convert`, { targetType,...options }),
   addPayment: (id: number, data: { amount: number; method?: string; referenceNo?: string; notes?: string;requestId?:string }) =>
     api.post(`/sales-documents/${id}/payments`, data),

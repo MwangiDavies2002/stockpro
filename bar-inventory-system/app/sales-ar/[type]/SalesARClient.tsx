@@ -134,7 +134,22 @@ export default function SalesARPage() {
   },[locationId,query,router,type]);
   async function editDocument(doc:any){try{const d=doc.items?doc:(await salesDocumentsApi.getOne(doc.id)).data;const products=(await inventoryApi.getAll({locationId:Number(d.location_id)})).data;setLocationId(String(d.location_id));setCustomerId(String(d.customer_id||''));setCustomerSearch(d.customer_name||'');setDate(String(d.document_date).slice(0,10));setReferenceNo(d.reference_no||'');setStatus(d.status);setInvoiceStatus('draft');setNotes(d.notes||'');setStaffNotes(d.staff_notes||'');setTerms(d.terms||'');setDueDate(d.due_date?String(d.due_date).slice(0,10):'');setValidUntil(d.valid_until?String(d.valid_until).slice(0,10):'');setEditingId(d.id);setSaveId(crypto.randomUUID());setLines(d.items.map((l:any)=>({product:products.find((p:any)=>p.id===l.item_id)||{id:l.item_id,name:l.item_name,stock:0,unit:l.unit||'',price:l.unit_price},quantity:Number(l.quantity),unitPrice:Number(l.unit_price),discountPercent:Number(l.discount_percent),taxPercent:Number(l.tax_percent)})));closeView();setEditor(true);}catch(e:any){toast.error(e.response?.data?.message||'Unable to edit draft');}}
   function navigate(d:any){setView(null);setPrintToken(0);router.push('/sales-ar/'+d.type+'?view='+d.id);}
-  async function documentAction(action:'issue'|'payment',data:any){if(!view||mutation.current)return false;mutation.current=true;setActionBusy(true);try{const result=action==='issue'?await salesDocumentsApi.issue(view.id,data):await salesDocumentsApi.addPayment(view.id,data);setView(result.data);toast.success(action==='issue'?'Invoice issued':'Payment recorded');await loadDocuments();return true;}catch(e:any){toast.error(e.response?.data?.message||e.response?.data?.error||'Unable to complete this action');return false;}finally{mutation.current=false;setActionBusy(false);}}
+  async function issueInvoice(id:number,data:any,allowRetry=true){
+    try{return await salesDocumentsApi.issue(id,{payment:data.payment,creditOverride:data.creditOverride});}
+    catch(e:any){
+      const msg=String(e?.response?.data?.message||e?.response?.data?.error||'');
+      if(allowRetry&&e?.response?.status===400&&/credit limit/i.test(msg)){
+        if(data.creditPrompt!==false){
+          const unpaid=Math.max(0,Number(view.total)-Number(data.payment?.amount||0));
+          const ok=confirm(`Credit limit exceeded: issuing ${documentNumber(view)} leaves KES ${money(unpaid)} unpaid for ${view.customer_name||'the customer'}.\n\nIssue the invoice anyway?`);
+          if(!ok)throw e;
+        }
+        return await issueInvoice(id,{...data,creditOverride:true},false);
+      }
+      throw e;
+    }
+  }
+  async function documentAction(action:'issue'|'payment',data:any){if(!view||mutation.current)return false;mutation.current=true;setActionBusy(true);try{const result=action==='issue'?await issueInvoice(view.id,data):await salesDocumentsApi.addPayment(view.id,data);setView(result.data);toast.success(action==='issue'?'Invoice issued':'Payment recorded');await loadDocuments();return true;}catch(e:any){toast.error(e.response?.data?.message||e.response?.data?.error||'Unable to complete this action');return false;}finally{mutation.current=false;setActionBusy(false);}}
 
   useEffect(() => {
     const current = ++version.current;

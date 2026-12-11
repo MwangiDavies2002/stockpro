@@ -235,7 +235,7 @@ async function issue(req,res,next){
  const client=await getClient(),bid=getBusinessId(req);
  try{await client.query('BEGIN');await client.query('SELECT id FROM users WHERE id=? AND business_id=? FOR UPDATE',[req.user.id,bid]);await client.query('SELECT id FROM sales_documents WHERE id=? AND business_id=? FOR UPDATE',[req.params.id,bid]);const doc=await loadDocument(client,req.params.id,bid);if(!doc||doc.type!=='invoice')throw badRequest('Choose a draft invoice');
  if(doc.status!=='draft'){await client.query('COMMIT');return res.json({...doc,replayed:true});}
- const header=validateHeader({...doc,status:'issued',payments:req.body.payment?[req.body.payment]:[]});header.snapshots={customer:doc.customer,seller:doc.seller};header.lineSnapshots=doc.items;
+ const header=validateHeader({...doc,status:'issued',creditOverride:req.body.creditOverride===true,payments:req.body.payment?[req.body.payment]:[]});header.snapshots={customer:doc.customer,seller:doc.seller};header.lineSnapshots=doc.items;
  await createDocument(client,header,doc.items.map(l=>({itemId:l.item_id,quantity:l.quantity,unitPrice:l.unit_price,discountPercent:l.discount_percent,taxPercent:l.tax_percent})),req.user.id,bid,doc.id);await activity(client,doc.id,bid,req.user.id,'issued',{total:doc.total});const fresh=await loadDocument(client,doc.id,bid);await client.query('COMMIT');res.json(fresh);
  }catch(e){await client.query('ROLLBACK');next(e);}finally{client.release();}
 }
