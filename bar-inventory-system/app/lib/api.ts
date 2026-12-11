@@ -439,6 +439,7 @@ export interface SalesDocumentPayload {
   staffNotes?: string;
   referenceInvoiceId?: number | null;
   notes?: string;
+  creditOverride?: boolean;
   payment?: { amount: number; method?: string; referenceNo?: string };
   payments?: { amount: number; method: string; referenceNo?: string }[];
   items: { itemId: number; quantity: number; unitPrice: number; discountPercent?: number; taxPercent?: number }[];

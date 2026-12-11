@@ -42,7 +42,7 @@ function validateHeader(body){
  const payments=Array.isArray(body.payments)?body.payments:body.payment?[body.payment]:[];
  if(payments.length>10)throw badRequest('A sale can have at most 10 payment rows');
  if(payments.some(row=>!row||typeof row!=='object'||Array.isArray(row)))throw badRequest('Each payment row must include a payment method and amount');
- return{type,customerId,locationId,documentDate,dueDate,validUntil,referenceNo:text(body.referenceNo??body.reference_no,100),status:policy.status(type,body.status),convertedFromId:Number(body.convertedFromId??body.converted_from_id)||null,referenceInvoiceId,notes:text(body.notes,4000),staffNotes:text(body.staffNotes??body.staff_notes,4000),terms:text(body.terms,4000),payments,payment:payments[0]||null};
+ return{type,customerId,creditOverride:body.creditOverride===true,locationId,documentDate,dueDate,validUntil,referenceNo:text(body.referenceNo??body.reference_no,100),status:policy.status(type,body.status),convertedFromId:Number(body.convertedFromId??body.converted_from_id)||null,referenceInvoiceId,notes:text(body.notes,4000),staffNotes:text(body.staffNotes??body.staff_notes,4000),terms:text(body.terms,4000),payments,payment:payments[0]||null};
 }
 
 async function validateAndLoadItems(client, header, bodyItems, businessId = 1) {
@@ -135,7 +135,7 @@ async function createDocument(client,header,rawItems,userId,businessId=1,updateI
  header.payments=payments;
  header.payment=payments[0]||header.payment;
  const due=posting?Number((totals.total-paid).toFixed(2)):0;
- if(due>0&&(!customer||Number(customer.balance)+due>Number(customer.credit_limit)))throw badRequest('Customer credit limit would be exceeded. Record payment or update the customer credit limit.');
+ if(customer&&due>0&&!header.creditOverride&&Number(customer.balance)+due>Number(customer.credit_limit))throw badRequest('Customer credit limit would be exceeded. Record payment or update the customer credit limit.');
  const status=posting?(due<=0?'paid':paid>0?'partial':'issued'):header.status;
  const business=(await client.query('SELECT * FROM businesses WHERE id=?',[businessId])).rows[0];
  const snapshots=header.snapshots||{customer:{name:customer?.name||'Walk-in customer',phone:customer?.phone||'',address:customer?.address||''},seller:seller(business)};

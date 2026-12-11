@@ -108,6 +108,7 @@ export default function POSPage() {
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
   const [newCustomerModalOpen, setNewCustomerModalOpen] = useState(false);
   const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', creditLimit: 0 });
+  const [creditPrompt, setCreditPrompt] = useState(true);
   const [ageVerified, setAgeVerified] = useState(false);
   const [ageModalOpen, setAgeModalOpen] = useState(false);
   const [pendingPayment, setPendingPayment] = useState<'cash' | 'mpesa' | 'card' | 'bank' | 'credit' | null>(null);
@@ -485,7 +486,7 @@ export default function POSPage() {
     setMpesaPhoneModalOpen(true);
   }
 
-  async function checkout(method: 'cash' | 'mpesa' | 'card' | 'bank' | 'credit', customerId?: number, splitPayments?:Array<{method:'cash'|'card';amount:number;referenceNo?:string}>, paymentLabel?:string, mpesaPhoneOverride?:string) {
+  async function checkout(method: 'cash' | 'mpesa' | 'card' | 'bank' | 'credit', customerId?: number, splitPayments?:Array<{method:'cash'|'card';amount:number;referenceNo?:string}>, paymentLabel?:string, mpesaPhoneOverride?:string, creditOverride?: boolean) {
     if (!shift) { setShiftModalOpen(true); return toast.error('Open a shift before completing a sale'); }
     if(pendingMpesa.current&&method!=='mpesa')return toast.error('Resolve the pending M-Pesa payment before using another payment method');
     if (checkoutLockRef.current) return;
@@ -520,6 +521,7 @@ export default function POSPage() {
       items: cart.map((l) => ({ itemId: l.id, quantity: l.quantity, unitPrice: l.price, discountPercent:discountFor(l,customerId), serialIds: l.serials?.map((s) => s.id) })),
       paymentMethod: normalizedMethod,
       customerId: method === 'credit' ? customerId : undefined,
+      overrideCreditLimit: method === 'credit' ? Boolean(creditOverride) : undefined,
     };
 
     if (requiresAgeVerification && !ageVerified) {
@@ -1045,14 +1047,24 @@ export default function POSPage() {
                 })}
               {!customers.length && <p className="text-xs text-gray-400 text-center py-4">No customers yet — add one on the Customers page</p>}
             </div>
+            <label className="flex items-start gap-2 text-xs text-gray-600">
+              <input type="checkbox" checked={creditPrompt} onChange={(e) => setCreditPrompt(e.target.checked)} className="mt-0.5 accent-amber-600" />
+              <span>Prompt me when a credit sale pushes the customer past their limit (walk-in customers are never checked)</span>
+            </label>
             <button
               onClick={() => {
                 if (!selectedCustomerId) {
                   toast.error('Select a customer first');
                   return;
                 }
+                const selected = customers.find((c) => c.id === selectedCustomerId);
+                const overLimit = !!selected && Number(selected.balance) + saleTotal(selectedCustomerId) > Number(selected.credit_limit);
+                if (overLimit && creditPrompt) {
+                  const ok = confirm(`Credit limit exceeded: ${selected.name} owes KSh ${Number(selected.balance).toLocaleString()} and this sale adds KSh ${saleTotal(selectedCustomerId).toLocaleString()} against a limit of KSh ${Number(selected.credit_limit).toLocaleString()}.\n\nSell on credit anyway?`);
+                  if (!ok) return;
+                }
                 setCreditModalOpen(false);
-                checkout('credit', selectedCustomerId);
+                checkout('credit', selectedCustomerId, undefined, undefined, undefined, overLimit);
                 setSelectedCustomerId(null);
                 setCustomerSearch('');
               }}

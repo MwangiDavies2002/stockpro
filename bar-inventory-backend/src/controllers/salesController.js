@@ -122,7 +122,7 @@ async function create(req, res, next) {
         await client.query('ROLLBACK');
         return res.status(400).json({ message: 'This customer account is inactive' });
       }
-      if (Number(customer.balance) + total > Number(customer.credit_limit)) {
+      if (!req.body.overrideCreditLimit && Number(customer.balance) + total > Number(customer.credit_limit)) {
         await client.query('ROLLBACK');
         return res.status(400).json({
           message: `Credit limit exceeded: balance KSh ${customer.balance} + this sale KSh ${total} exceeds limit KSh ${customer.credit_limit}`,
