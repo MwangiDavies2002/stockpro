@@ -1,0 +1,1 @@
+Start-Process -FilePath 'C:\Users\win\Desktop\barstock-pro\barstock-pro\tools\cloudflared.exe' -ArgumentList 'tunnel','--url','http://localhost:5052','--no-autoupdate' -RedirectStandardError 'C:\Users\win\Desktop\barstock-pro\barstock-pro\tools\tunnel.log' -RedirectStandardOutput 'C:\Users\win\Desktop\barstock-pro\barstock-pro\tools\tunnel-out.log' -WindowStyle Hidden
