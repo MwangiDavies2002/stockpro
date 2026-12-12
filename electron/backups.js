@@ -5,7 +5,7 @@ function validateBackup(source){
   const candidate=new Database(source,{readonly:true,fileMustExist:true});
   try{
     if(candidate.pragma('integrity_check',{simple:true})!=='ok')throw new Error('Backup integrity check failed');
-    for(const name of ['users','inventory_items','sales','sale_items'])if(!candidate.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name))throw new Error('This is not a StockPro backup');
+    for(const name of ['users','inventory_items','sales','sale_items'])if(!candidate.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name))throw new Error('This is not a BMNTRIX backup');
   }finally{candidate.close();}
 }
 async function exportBackup(db,destination){await db.backup(destination);validateBackup(destination);return destination;}

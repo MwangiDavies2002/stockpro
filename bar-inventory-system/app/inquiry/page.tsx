@@ -36,7 +36,7 @@ export default function PublicInquiryPage(){
   return <main className="min-h-screen bg-slate-100 px-4 py-10 sm:py-16">
     <section className="mx-auto max-w-2xl overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-900/5">
       <div className="bg-emerald-950 px-6 py-8 text-white sm:px-9">
-        <div className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">{businessName?`${businessName} inquiry`:'StockPro inquiry'}</div>
+        <div className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">{businessName?`${businessName} inquiry`:'BMNTRIX inquiry'}</div>
         <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">How can we help?</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-emerald-100">{businessName?`Tell ${businessName} a little about what you need. The team will get back to you.`:'Tell us a little about what you need. Our team will get back to you.'}</p>
       </div>
@@ -54,7 +54,7 @@ export default function PublicInquiryPage(){
         {error&&<p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
         <button disabled={sending||!businessId} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-900 px-5 py-3 font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"><Send size={16}/>{sending?'Sending...':'Send inquiry'}</button>
       </form>}
-      <div className="border-t border-slate-100 px-6 py-4 text-center text-xs text-slate-400">Powered by StockPro</div>
+      <div className="border-t border-slate-100 px-6 py-4 text-center text-xs text-slate-400">Powered by BMNTRIX</div>
     </section>
   </main>;
 }

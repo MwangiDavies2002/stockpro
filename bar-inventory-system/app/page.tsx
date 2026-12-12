@@ -211,7 +211,7 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-gray-50">
       <Navbar user={user} alertCount={lowStock.length} />
 
-      <nav aria-label="Quick actions" className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
+      <nav aria-label="Quick actions" className="sticky top-14 md:top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
         <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
           <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-400">Quick actions</span>
           {salesChoices.length > 0 && <button type="button" onClick={() => setSellMenuOpen(true)} title="Choose POS, invoice or quotation" className="shrink-0 rounded-sm bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-800">Sell now</button>}
@@ -247,7 +247,7 @@ export default function DashboardPage() {
             <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
             <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[calc(100%_-_2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 space-y-4 bg-white p-6 shadow-xl">
               <Dialog.Title className="text-xl font-semibold">Choose how to sell</Dialog.Title>
-              <Dialog.Description className="text-sm text-gray-600">StockPro checks available stock before recording a sale. Quotations do not reduce stock.</Dialog.Description>
+              <Dialog.Description className="text-sm text-gray-600">BMNTRIX checks available stock before recording a sale. Quotations do not reduce stock.</Dialog.Description>
               <div className="space-y-2">
                 {salesChoices.map((choice) => (
                   <Dialog.Close asChild key={choice.href}>

@@ -53,7 +53,7 @@ export default function AuthForm() {
       const message=err.response?.data?.message
         ||(err.code==='ECONNABORTED'?'Sign-in timed out. Check your connection and try again.'
         :err.response?.status?`Sign-in failed (server response ${err.response.status}). Please try again.`
-        :err.request?'Could not reach the StockPro server. Check your internet connection and try again.'
+        :err.request?'Could not reach the BMNTRIX server. Check your internet connection and try again.'
         :'Sign-in failed. Please try again.');
       toast.error(message);
     } finally {
@@ -76,7 +76,7 @@ export default function AuthForm() {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-sm bg-brand mb-4">
             <span className="text-white font-semibold">SP</span>
           </div>
-          <h1 className="text-2xl font-semibold text-gray-900">StockPro</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">BMNTRIX</h1>
           <p className="text-sm text-gray-500 mt-1">
             {mode === 'login' ? 'Sign in to your account' : 'Create a new account'}
           </p>
@@ -190,6 +190,12 @@ export default function AuthForm() {
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {mode === 'login' ? 'Sign In' : 'Create Account'}
             </button>
+            {mode === 'login' && (
+              <p className="mt-4 text-center text-sm text-gray-600">
+                New here?{' '}
+                <a href="/intro" className="font-medium text-brand underline">See everything BMNTRIX can do</a>
+              </p>
+            )}
           </form>}
 
         </div>

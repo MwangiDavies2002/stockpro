@@ -13,7 +13,7 @@ export const MODULE_DETAILS:Record<string,{label:string;description:string;home:
  suppliers:{label:'Suppliers',description:'Manage supplier records.',home:'/suppliers'},
  discounts:{label:'Discounts',description:'Manage discount rules.',home:'/discounts'},
  loyalty:{label:'Loyalty',description:'Manage loyalty customers and rewards.',home:'/loyalty'},
- network:{label:'Business network',description:'Manage your StockPro network.',home:'/network'},
+ network:{label:'Business network',description:'Manage your BMNTRIX network.',home:'/network'},
  marketplace:{label:'Marketplace',description:'Publish and manage product listings.',home:'/marketplace'},
  accounting:{label:'Accounting',description:'Manage treasury and accounting.',home:'/accounting/dashboard'},
  users:{label:'Members',description:'Manage workspace members.',home:'/users'},
@@ -51,6 +51,7 @@ export function canVisit(access:Access|undefined,path:string){
  if(path.startsWith('/subscription/manage'))return !!access.superadmin;
  if(path.startsWith('/subscription'))return access.owner;
  if(access.subscriptionRequired)return false;
+ if(path==='/')return true; // Home dashboard is visible to every signed-in member; its sections self-restrict by role
  const module=pageModule(path);if(!module)return true;
  if(['accounting','users','roles'].includes(module)&&!access.owner)return false;
  return access.plan.modules.includes(module)&&!!access.permissions[module]&&access.permissions[module].view!=='none';

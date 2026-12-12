@@ -237,7 +237,7 @@ exports.sendTestDigest = async (req, res, next) => {
     const to = config.digest_phone || await resolveOwnerPhone(businessId);
     if (!to) return res.status(400).json({ message: 'Set a digest WhatsApp number or add a phone to the owner user account' });
     const message = await digest.buildDigestMessage(businessId);
-    const text = message || 'StockPro test: no follow-ups are scheduled for tomorrow. The 9pm digest will list any leads you schedule.';
+    const text = message || 'BMNTRIX test: no follow-ups are scheduled for tomorrow. The 9pm digest will list any leads you schedule.';
     await digest.sendWhatsAppText(config, to, text);
     res.json({ message: `Test digest sent to ${to}` });
   } catch (error) { next(error); }

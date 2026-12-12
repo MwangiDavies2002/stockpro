@@ -1,4 +1,4 @@
-# StockPro feature audit and work list
+# BMNTRIX feature audit and work list
 
 Date: 14 October 2026 (Africa/Nairobi)
 
@@ -37,12 +37,12 @@ Latest evidence:
 - **69 HTTP checks passed, 0 failed**, using a disposable MySQL schema. The actual workbook import and its retry checks passed. This audit includes module reads as well as transaction workflows.
 - **18 backend regression tests passed**, covering purchases, sales documents, historical profit, KRA payload math and encrypted credentials; frontend TypeScript passed.
 - **41 desktop checks passed, 0 failed**, plus the full workbook import and backup/restore tests in temporary SQLite databases.
-- The desktop static renderer build produced **45 pages**. Both the development Electron app and packaged `dist/win-unpacked/StockPro.exe` loaded the renderer in hidden audit mode and exited successfully. This does not certify printed receipts, scanners, UI interaction or installation through the Windows installer.
+- The desktop static renderer build produced **45 pages**. Both the development Electron app and packaged `dist/win-unpacked/BMNTRIX.exe` loaded the renderer in hidden audit mode and exited successfully. This does not certify printed receipts, scanners, UI interaction or installation through the Windows installer.
 - The browser-automation inventory still returned no apps or browsers. No claim is made that the popup placement/timing, dialog scrolling, receipt printing or offline synchronization was observed live.
 
 Remaining work requiring configuration or live verification:
 
-1. Connect the running StockPro browser for actual cashier, import, modal, chart/export, discount, network and offline/reconnect workflows.
+1. Connect the running BMNTRIX browser for actual cashier, import, modal, chart/export, discount, network and offline/reconnect workflows.
 2. Configure Safaricom backend environment credentials and callback URL, then verify success/cancellation, duplicate callbacks, posting recovery, reconciliation and refunds. Credentials were not present in the inspected environment.
 3. Configure the registered KRA PIN/device/branch/API URL and product codes, initialize the device, reconcile invoice numbering and verify original invoices/credit notes against KRA. Both inspected businesses had eTIMS disabled and their configuration fields empty.
 4. Complete full concurrent-sale/shift-close stress tests, desktop rule-parity flows, installer deployment and receipt printer/barcode scanner tests. Passing endpoint probes do not replace these tests.

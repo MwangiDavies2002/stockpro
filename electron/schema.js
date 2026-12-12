@@ -48,7 +48,7 @@ function upgrade(db){
     CREATE TABLE IF NOT EXISTS support_sessions(id TEXT PRIMARY KEY,actor_user_id INTEGER NOT NULL,target_user_id INTEGER NOT NULL,business_id INTEGER NOT NULL,reason TEXT NOT NULL,expires_at TEXT NOT NULL,ended_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
   for(const p of Object.values(require('../bar-inventory-backend/src/utils/accessPolicy').PACKAGES))db.prepare('INSERT OR IGNORE INTO platform_packages(id,name,price,max_locations,max_members,modules_json) VALUES (?,?,?,?,?,?)').run(p.id,p.name,p.price,p.maxLocations,p.maxMembers,JSON.stringify(p.modules));
   const erp=require('../bar-inventory-backend/src/utils/accessPolicy').PACKAGES.erp;db.prepare('UPDATE platform_packages SET modules_json=? WHERE id=?').run(JSON.stringify(erp.modules),erp.id);
-  db.prepare('INSERT OR IGNORE INTO platform_settings(id,settings_json) VALUES (1,?)').run(JSON.stringify({appName:'StockPro',supportEmail:'',registrationEnabled:true,expiryAlertDays:7}));
+  db.prepare('INSERT OR IGNORE INTO platform_settings(id,settings_json) VALUES (1,?)').run(JSON.stringify({appName:'BMNTRIX',supportEmail:'',registrationEnabled:true,expiryAlertDays:7}));
   db.prepare('UPDATE businesses SET created_at=CURRENT_TIMESTAMP WHERE created_at IS NULL').run();
   require('./operations-schema').upgrade(db);
   require('./fleet-schema').upgrade(db);

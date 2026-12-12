@@ -14,7 +14,8 @@ async function bulkImport(req,res,next){
   const suppliers=new Set((await c.query('SELECT id FROM suppliers WHERE business_id=?',[bid])).rows.map(s=>s.id)),pending=[],created=[],errors=[];let skippedCount=0;
   for(const[index,row]of items.entries()){try{const data=p.normalize({...row,locationId},null,locationId);if(skus.has(data.sku.toLowerCase())){skippedCount++;continue;}if(data.barcode&&barcodes.has(data.barcode.toLowerCase()))p.fail('Barcode already exists at this location');
    if(data.supplier_id&&!suppliers.has(data.supplier_id))p.fail('Supplier must belong to your business');
-   for(const[column,table,field]of [['category_id','categories','category'],['unit_id','units','unit'],['brand_id','brands','brand']]){const matches=refs[table].filter(r=>data[column]?r.id===data[column]:r.name.toLowerCase()===data[field].toLowerCase());if(data[column]&&!matches.length)p.fail(field+' must belong to the selected location');if(matches.length===1){data[column]=matches[0].id;data[field]=matches[0].name;if(table==='units'&&matches[0].allow_decimal)p.fail('Choose a whole stock unit');}}
+   for(const[column,table,field]of [['category_id','categories','category'],['unit_id','units','unit'],['brand_id','brands','brand']]){const matches=refs[table].filter(r=>data[column]?r.id===data[column]:r.name.toLowerCase()===data[field].toLowerCase());if(data[column]&&!matches.length)p.fail(field+' must belong to the selected location');if(matches.length===1){data[column]=matches[0].id;data[field]=matches[0].name;if(table==='units'&&matches[0].allow_decimal)p.fail('Choose a whole stock unit');}
+    if(!matches.length&&!data[column]&&data[field]){const name=p.text(data[field],150,field);let record;try{const inserted=await c.query(`INSERT INTO ${table} (business_id,location_id,name) VALUES (?,?,?)`,[bid,locationId,name]);record={id:inserted.insertId,name,allow_decimal:0};}catch(e){if(e&&e.code==='ER_DUP_ENTRY'){const found=(await c.query(`SELECT * FROM ${table} WHERE business_id=? AND location_id=? AND name=?`,[bid,locationId,name])).rows[0];if(found)record=found;else throw e;}else throw e;}refs[table].push(record);data[column]=record.id;data[field]=record.name;}}
    skus.add(data.sku.toLowerCase());if(data.barcode)barcodes.add(data.barcode.toLowerCase());pending.push({row:index+2,data});
   }catch(e){errors.push({row:index+2,name:row?.name||'(blank)',message:e.message});}}
   const fields=['business_id','name','category','unit','brand','stock','threshold','cost','price','supplier_id','sku','barcode','barcode_type','image_url','location_id','category_id','unit_id','brand_id','track_serial_numbers','serial_number','chassis_number','color','lot_number','not_for_selling'];const insert='INSERT INTO inventory_items('+fields.join(',')+') VALUES ';
@@ -30,7 +31,7 @@ async function bulkImport(req,res,next){
    for(const row of batch)created.push({row:row.row,id:rows.find(r=>r.sku===row.data.sku)?.id,name:row.data.name,sku:row.data.sku});
   }
   return{createdCount:created.length,errorCount:errors.length,skippedCount,locationId,created,errors};
- });await c.query('COMMIT');res.status(!result.createdCount&&result.errorCount>0?400:201).json(result);
+ },r=>!!(r&&r.createdCount>0));await c.query('COMMIT');res.status(!result.createdCount&&result.errorCount>0?400:201).json(result);
  }catch(e){await c.query('ROLLBACK');next(e);}finally{c.release();}
 }
 module.exports={bulkImport};

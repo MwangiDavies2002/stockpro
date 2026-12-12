@@ -1,4 +1,4 @@
-export const DEFAULT_THEME='#354f43';
+export const DEFAULT_THEME='#0d9488';
 export const validColor=(value:string)=>/^#[0-9a-f]{6}$/i.test(value);
 const rgb=(color:string)=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
 const mix=(a:number[],b:number[],weight:number)=>a.map((v,i)=>Math.round(v*(1-weight)+b[i]*weight));

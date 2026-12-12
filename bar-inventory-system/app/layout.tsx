@@ -8,13 +8,13 @@ import { Toaster } from 'sonner';
 
 
 export const metadata: Metadata = {
-  title: 'StockPro ',
+  title: 'BMNTRIX ',
   description: 'Real-time bar inventory management with M-Pesa integration',
   manifest:'/manifest.json',
    appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'StockPro',
+    title: 'BMNTRIX',
   },
 };
 
@@ -32,7 +32,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
         <Suspense fallback={<p className="p-8">Loading workspace...</p>}><AccessBoundary>{children}</AccessBoundary></Suspense>
-        <footer className="site-footer"><span>StockPro</span><span>&copy; 2026 Private property of BMNTRIX. All rights reserved.</span><a href="/terms">Terms of use</a><a href="/privacy">Privacy</a></footer>
+        <footer className="site-footer"><span>BMNTRIX</span><span>&copy; 2026 Private property of BMNTRIX. All rights reserved.</span><a href="/terms">Terms of use</a><a href="/privacy">Privacy</a></footer>
         <Toaster position="top-right" duration={2500} />
         </ThemeProvider>
       </body>

@@ -36,7 +36,7 @@
   },
   "build": {
     "appId": "com.stockpro.pos",
-    "productName": "StockPro",
+    "productName": "BMNTRIX",
     "npmRebuild": false,
     "files": [
       "electron/**/*",

@@ -64,9 +64,9 @@ module.exports = {
           foreground: 'hsl(var(--card-foreground))',
         },
         brand: {
-          DEFAULT: 'rgb(var(--brand-rgb, 53 79 67) / <alpha-value>)',
-          dark:    'rgb(var(--brand-dark-rgb, 44 64 56) / <alpha-value>)',
-          light:   'rgb(var(--brand-soft-rgb, 231 228 219) / <alpha-value>)',
+          DEFAULT: 'rgb(var(--brand-rgb, 13 148 136) / <alpha-value>)',
+          dark:    'rgb(var(--brand-dark-rgb, 11 126 116) / <alpha-value>)',
+          light:   'rgb(var(--brand-soft-rgb, 233 245 244) / <alpha-value>)',
         },
       },
       borderRadius: {

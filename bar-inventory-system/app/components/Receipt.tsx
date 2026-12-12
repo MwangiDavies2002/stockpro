@@ -75,7 +75,7 @@ export default function Receipt({ saleId, items, total, paymentMethod, cashierNa
         )}
         <div id="receipt-print" className="font-mono text-xs text-black">
           <div className="text-center mb-2">
-            <p className="font-bold text-sm">StockPro</p>
+            <p className="font-bold text-sm">BMNTRIX</p>
             <p>Sale Receipt</p>
           </div>
           <div className="border-t border-dashed border-black my-2" />

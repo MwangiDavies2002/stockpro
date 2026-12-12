@@ -1,6 +1,6 @@
 {
-  "name": "StockPro",
-  "short_name": "StockPro",
+  "name": "BMNTRIX",
+  "short_name": "BMNTRIX",
   "description": "Inventory and point-of-sale management",
   "start_url": "/pos",
   "display": "standalone",

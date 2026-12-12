@@ -109,7 +109,7 @@ const NAV_ITEMS = [
     {href:'/business/settings',label:'Business settings',icon:Settings},
     {href:'/locations',label:'Locations',icon:MapPin},
     {href:'/payments',label:'M-Pesa Payments',icon:CreditCard},
-    {href:'/network',label:'StockPro Network',icon:Users2},
+    {href:'/network',label:'BMNTRIX Network',icon:Users2},
     {href:'/network/invite',label:'Invite to Network',icon:Users2},
     {href:'/subscription',label:'Packages',icon:CreditCard},
     {href:'/subscription/status',label:'Subscription Status',icon:CreditCard},
@@ -201,7 +201,7 @@ export default function Navbar({ user = null, alertCount = 0, compactForPOS = fa
             </div>
             {!collapsed && (
               <span className="font-semibold text-gray-900 text-sm truncate max-w-[120px]">
-                {currentUser?.business?.name || 'StockPro'}
+                {currentUser?.business?.name || 'BMNTRIX'}
               </span>
             )}
           </Link>

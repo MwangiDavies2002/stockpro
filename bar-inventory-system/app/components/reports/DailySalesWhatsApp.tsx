@@ -77,7 +77,7 @@ export default function DailySalesWhatsApp() {
           <Dialog.Content className="fixed z-[60] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-6 w-[calc(100%_-_2rem)] max-w-2xl max-h-[92vh] overflow-auto space-y-4">
             <Dialog.Title className="text-xl font-semibold">Review today&apos;s sales report</Dialog.Title>
             <Dialog.Description className="text-sm text-gray-500">
-              WhatsApp opens with this message ready. Choose who receives it and tap Send. StockPro does not send it automatically.
+              WhatsApp opens with this message ready. Choose who receives it and tap Send. BMNTRIX does not send it automatically.
             </Dialog.Description>
             <textarea
               aria-label="Daily sales report message"

@@ -18,7 +18,7 @@ app.whenReady().then(async()=>{
   ipcMain.handle('share:document-whatsapp',async(event,authorization,phone,text,kind)=>{trusted(event);const user=authenticate(db,authorization);await require('./share-report').shareDocumentWhatsApp(user,phone,text,kind,url=>shell.openExternal(url));});
   ipcMain.handle('backup:export',async(event,authorization)=>{trusted(event);admin(authorization);const target=await dialog.showSaveDialog({defaultPath:'stockpro-backup.sqlite',filters:[{name:'SQLite backup',extensions:['sqlite']}]});if(target.canceled||!target.filePath)return null;return exportBackup(db,target.filePath);});
   ipcMain.handle('backup:restore',async(event,authorization)=>{
-    trusted(event);admin(authorization);const selected=await dialog.showOpenDialog({properties:['openFile'],filters:[{name:'StockPro backup',extensions:['sqlite']}]});if(selected.canceled)return null;
+    trusted(event);admin(authorization);const selected=await dialog.showOpenDialog({properties:['openFile'],filters:[{name:'BMNTRIX backup',extensions:['sqlite']}]});if(selected.canceled)return null;
     const confirm=await dialog.showMessageBox({type:'warning',buttons:['Cancel','Restore backup'],defaultId:0,cancelId:0,message:'Restore this backup?',detail:'Current records will be replaced. A recovery backup is saved first. You will need to sign in again.'});if(confirm.response!==1)return null;
     restoring=true;try{const result=await restoreBackup(db,root,selected.filePaths[0]);db=result.db;return{restored:true,recovery:result.recovery};}catch(error){if(!db.open)db=openDatabase(root);throw error;}finally{restoring=false;}
   });

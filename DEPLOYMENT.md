@@ -1,4 +1,4 @@
-# StockPro deployment options
+# BMNTRIX deployment options
 
 The web application is the default product. Electron remains an optional Windows installation for customers who need local offline operation or a one-time installation. Normal web development, builds and hosting do not launch or build Electron.
 
@@ -36,8 +36,8 @@ Deploy the frontend and API as **two Vercel projects** from this repository:
 
 | Project | Root Directory | Framework |
 | --- | --- | --- |
-| StockPro Web | `bar-inventory-system` | Next.js |
-| StockPro API | `bar-inventory-backend` | Other / Node.js |
+| BMNTRIX Web | `bar-inventory-system` | Next.js |
+| BMNTRIX API | `bar-inventory-backend` | Other / Node.js |
 
 ## Database
 

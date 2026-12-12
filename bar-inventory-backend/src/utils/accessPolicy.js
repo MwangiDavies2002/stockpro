@@ -54,6 +54,8 @@ function assertAccess(access,path,method='get',body={}){
  if(!path.startsWith('/auth/')&&access.businessStatus==='suspended')fail('This business has been suspended. Contact platform support.');
  if(access.subscriptionRequired&&!path.startsWith('/auth/')&&!path.startsWith('/subscriptions')&&!(path.startsWith('/mpesa')&&body.purpose==='subscription'))fail('This business needs an active subscription');
  if(path.startsWith('/subscriptions')&&!access.owner)fail('Only the owner can manage packages');
+ const homeUrl=path.replace(/^\/api/,'').split('?')[0];
+ if(method.toLowerCase()==='get'&&['/reports/stock','/reports/usage','/reports/sale-size-groups','/reports/sales-trend','/reports/hourly-sales'].includes(homeUrl))return; // home dashboard widgets are visible to every signed-in member
  const module=moduleFor(path,body);if(!module)return;
  if(module==='locations'&&method.toLowerCase()==='get'&&Array.isArray(access.locationIds)&&access.locationIds.length)return;
  if(!access.plan.modules.includes(module))fail(`${access.plan.name} does not include ${MODULES.find(m=>m.key===module).label}. Choose another package to use this feature.`);

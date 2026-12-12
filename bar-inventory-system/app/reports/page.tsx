@@ -174,7 +174,7 @@ export default function ReportsPage() {
       })));
       XLSX.utils.book_append_sheet(wb, ws4, 'Gross Profit');
 
-      XLSX.writeFile(wb, `StockPro_Report_${label}.xlsx`);
+      XLSX.writeFile(wb, `BMNTRIX_Report_${label}.xlsx`);
       toast.success(`Exported ${days}-day report as Excel`);
     } catch {
       toast.error('Export failed');

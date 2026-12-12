@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Kiosk | StockPro',
+  title: 'Kiosk | BMNTRIX',
   manifest: '/kiosk.webmanifest',
 };
 
